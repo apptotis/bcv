@@ -358,8 +358,71 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function apurarTabelaClassificacao(comp, resultados, agenda) {
-        // 1. Prioridade: Tabela configurada na série
-        if (comp.tabela_serie && Array.isArray(comp.tabela_serie) && comp.tabela_serie.length >= 2) {
+        // Detetar jogos novos em resultados_bcv que pertencem a esta série e ainda não estão em jogos_serie
+        const jogosSerieBase = Array.isArray(comp.jogos_serie) ? comp.jogos_serie : [];
+        const jogosExtrasResultados = [];
+
+        if (Array.isArray(resultados) && resultados.length > 0 && jogosSerieBase.length > 0) {
+            const equipasSerieSet = new Set();
+            (comp.tabela_serie || []).forEach(eq => {
+                const n = normalizarNomeEquipa(eq.nome || '');
+                if (n) equipasSerieSet.add(n.toLowerCase());
+            });
+            jogosSerieBase.forEach(js => {
+                const c = normalizarNomeEquipa(js.equipa_casa || '');
+                const f = normalizarNomeEquipa(js.equipa_fora || '');
+                if (c) equipasSerieSet.add(c.toLowerCase());
+                if (f) equipasSerieSet.add(f.toLowerCase());
+            });
+
+            const chavesJogosSerie = new Set();
+            jogosSerieBase.forEach(js => {
+                const c = normalizarNomeEquipa(js.equipa_casa || '').toLowerCase();
+                const f = normalizarNomeEquipa(js.equipa_fora || '').toLowerCase();
+                const pc = parseInt(js.pontos_casa, 10);
+                const pf = parseInt(js.pontos_fora, 10);
+                if (c && f && !isNaN(pc) && !isNaN(pf)) {
+                    chavesJogosSerie.add(`${c}|${f}|${pc}|${pf}`);
+                }
+            });
+
+            const compLower = (comp.nome || '').toLowerCase();
+            const isCompTaca = compLower.includes('taça') || compLower.includes('torneio');
+
+            resultados.forEach(r => {
+                if (r.publicado === false) return;
+                const rCompText = (r.competicao || '').toLowerCase();
+                if (!isCompTaca && (rCompText.includes('taça') || rCompText.includes('torneio') || rCompText.includes('amig'))) return;
+
+                const textoMatch = `${r.escalao || ''} ${r.competicao || ''}`;
+                if (!verificarMatchEscalaoComp(comp, textoMatch)) return;
+
+                const cNorm = normalizarNomeEquipa(r.equipa_casa || '');
+                const fNorm = normalizarNomeEquipa(r.equipa_fora || '');
+                const pc = parseInt(r.pontos_casa, 10);
+                const pf = parseInt(r.pontos_fora, 10);
+                if (!cNorm || !fNorm || isNaN(pc) || isNaN(pf)) return;
+
+                if (equipasSerieSet.size > 0 && (!equipasSerieSet.has(cNorm.toLowerCase()) || !equipasSerieSet.has(fNorm.toLowerCase()))) {
+                    return;
+                }
+
+                const chave = `${cNorm.toLowerCase()}|${fNorm.toLowerCase()}|${pc}|${pf}`;
+                if (!chavesJogosSerie.has(chave)) {
+                    chavesJogosSerie.add(chave);
+                    jogosExtrasResultados.push({
+                        data: r.data_jogo,
+                        equipa_casa: cNorm,
+                        equipa_fora: fNorm,
+                        pontos_casa: pc,
+                        pontos_fora: pf
+                    });
+                }
+            });
+        }
+
+        // 1. Prioridade: Tabela configurada na série (quando não há jogos novos por sincronizar)
+        if (jogosExtrasResultados.length === 0 && comp.tabela_serie && Array.isArray(comp.tabela_serie) && comp.tabela_serie.length >= 2) {
             const mapEquipas = {};
             comp.tabela_serie.forEach(eq => {
                 const nomeNorm = normalizarNomeEquipa(eq.nome || '');
@@ -409,12 +472,29 @@ document.addEventListener('DOMContentLoaded', async () => {
             return equipas;
         }
 
-        // 2. Apuramento a partir dos jogos da série registados
-        if (comp.jogos_serie && Array.isArray(comp.jogos_serie) && comp.jogos_serie.length > 0) {
+        // 2. Apuramento a partir dos jogos da série registados + jogos extras de resultados_bcv
+        const todosJogosSerie = [...jogosSerieBase, ...jogosExtrasResultados];
+        if (todosJogosSerie.length > 0) {
             const mapEquipas = {};
             const isCN2 = comp.sigla === 'CN2' || /cn2|2ª\s*div/i.test(comp.nome || '');
 
-            comp.jogos_serie.forEach(j => {
+            // Pré-carregar equipas e logos conhecidos da tabela_serie
+            if (Array.isArray(comp.tabela_serie)) {
+                comp.tabela_serie.forEach(eq => {
+                    const nomeNorm = normalizarNomeEquipa(eq.nome || '');
+                    if (!nomeNorm) return;
+                    const key = nomeNorm.toLowerCase();
+                    if (!mapEquipas[key]) {
+                        mapEquipas[key] = {
+                            nome: nomeNorm,
+                            logo: eq.logo || (typeof window.obterLogoEquipa === 'function' ? window.obterLogoEquipa(nomeNorm) : null),
+                            j: 0, v: 0, d: 0, pm: 0, ps: 0, pts: 0
+                        };
+                    }
+                });
+            }
+
+            todosJogosSerie.forEach(j => {
                 if (isCN2) {
                     const c = (j.equipa_casa || '').toLowerCase();
                     const f = (j.equipa_fora || '').toLowerCase();

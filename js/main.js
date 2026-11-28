@@ -1898,8 +1898,34 @@ async function loadCompeticoesSection(supabase) {
             let equipas = [];
             let isTabelaSerieOficial = false;
 
-            // 1. Prioridade Máxima: Quadro Oficial Completo Configurado no Admin (se tiver pelo menos 2 equipas)
-            if (comp.tabela_serie && Array.isArray(comp.tabela_serie) && comp.tabela_serie.length >= 2) {
+            let temJogosNovosEmResultados = false;
+            if (Array.isArray(comp.jogos_serie) && comp.jogos_serie.length > 0 && Array.isArray(jogos) && jogos.length > 0) {
+                const equipasSerieSet = new Set();
+                (comp.tabela_serie || []).forEach(eq => {
+                    const n = normalizarNomeEquipa(eq.nome || '');
+                    if (n) equipasSerieSet.add(n.toLowerCase());
+                });
+                const chavesSerie = new Set();
+                comp.jogos_serie.forEach(js => {
+                    const c = normalizarNomeEquipa(js.equipa_casa || '').toLowerCase();
+                    const f = normalizarNomeEquipa(js.equipa_fora || '').toLowerCase();
+                    const pc = parseInt(js.pontos_casa, 10);
+                    const pf = parseInt(js.pontos_fora, 10);
+                    if (c && f && !isNaN(pc) && !isNaN(pf)) chavesSerie.add(`${c}|${f}|${pc}|${pf}`);
+                });
+                temJogosNovosEmResultados = jogos.some(r => {
+                    const c = normalizarNomeEquipa(r.equipa_casa || '').toLowerCase();
+                    const f = normalizarNomeEquipa(r.equipa_fora || '').toLowerCase();
+                    const pc = parseInt(r.pontos_casa, 10);
+                    const pf = parseInt(r.pontos_fora, 10);
+                    if (!c || !f || isNaN(pc) || isNaN(pf)) return false;
+                    if (equipasSerieSet.size > 0 && (!equipasSerieSet.has(c) || !equipasSerieSet.has(f))) return false;
+                    return !chavesSerie.has(`${c}|${f}|${pc}|${pf}`);
+                });
+            }
+
+            // 1. Prioridade Máxima: Quadro Oficial Completo Configurado no Admin (se não houver jogos novos por sincronizar)
+            if (!temJogosNovosEmResultados && comp.tabela_serie && Array.isArray(comp.tabela_serie) && comp.tabela_serie.length >= 2) {
                 isTabelaSerieOficial = true;
                 const mapEquipas = {};
                 comp.tabela_serie.forEach((eq, idx) => {
