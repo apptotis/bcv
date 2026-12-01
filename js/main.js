@@ -1898,6 +1898,8 @@ async function loadCompeticoesSection(supabase) {
             let equipas = [];
             let isTabelaSerieOficial = false;
 
+            // 1. Prioridade Máxima: Quadro Oficial Completo Configurado no Admin (se tiver pelo menos 2 equipas)
+            if (comp.tabela_serie && Array.isArray(comp.tabela_serie) && comp.tabela_serie.length >= 2) {
             let temJogosNovosEmResultados = false;
             if (Array.isArray(comp.jogos_serie) && comp.jogos_serie.length > 0 && Array.isArray(jogos) && jogos.length > 0) {
                 const equipasSerieSet = new Set();

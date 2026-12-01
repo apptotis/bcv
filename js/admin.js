@@ -11184,6 +11184,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             let sincronizados = 0;
             let agendaRemovidos = 0;
 
+            const compEscNumMatch = (comp.escalao || comp.nome || '').match(/sub\s*(\d+)/i);
+            const compSexo = /fem/i.test(`${comp.sexo || ''} ${comp.nome || ''} ${comp.sigla || ''}`) ? 'fem' : (/mas/i.test(`${comp.sexo || ''} ${comp.nome || ''} ${comp.sigla || ''}`) ? 'mas' : '');
+            const isCompSeniores = comp.sigla === 'CN2' || /sen|cn2|2ª\s*div/i.test(`${comp.escalao || ''} ${comp.nome || ''}`);
+
+            const correspondeEscalaoJogo = (item) => {
+                if (!item) return true;
+                const txt = `${item.escalao || ''} ${item.competicao || ''}`.toLowerCase();
+                if (!txt.trim()) return true;
+                if (isCompSeniores) {
+                    return txt.includes('sen') || txt.includes('cn2') || txt.includes('2ª div') || txt.includes('2.ª div');
+                }
+                if (compEscNumMatch) {
+                    const num = compEscNumMatch[1];
+                    if (!txt.includes(num)) return false;
+                    if (compSexo === 'fem' && txt.includes('mas') && !txt.includes('fem')) return false;
+                    if (compSexo === 'mas' && txt.includes('fem') && !txt.includes('mas')) return false;
+                    return true;
+                }
+                return true;
+            };
+
             for (const j of jogosSerie) {
                 const isCasaBCV = /valen[cç]a|bcv/i.test(j.equipa_casa || '');
                 const isForaBCV = /valen[cç]a|bcv/i.test(j.equipa_fora || '');
@@ -11195,8 +11216,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const pFora = parseInt(j.pontos_fora, 10);
                 if (isNaN(pCasa) || isNaN(pFora)) continue;
 
-                // 1. Procurar correspondência na agenda_bcv
+                // 1. Procurar correspondência na agenda_bcv (exigindo o mesmo escalão)
                 const agendaMatchIdx = agendaGames.findIndex(a => {
+                    if (!correspondeEscalaoJogo(a)) return false;
                     if (j.fpb_id && a.fpb_id && String(a.fpb_id) === String(j.fpb_id)) return true;
                     const matchCasa = compararEquipasIguais(a.equipa_casa, j.equipa_casa);
                     const matchFora = compararEquipasIguais(a.equipa_fora, j.equipa_fora);
@@ -11213,8 +11235,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     agendaRemovidos++;
                 }
 
-                // 2. Procurar correspondência em resultados_bcv
+                // 2. Procurar correspondência em resultados_bcv (exigindo o mesmo escalão)
                 const resMatch = resultadosGames.find(r => {
+                    if (!correspondeEscalaoJogo(r)) return false;
                     if (j.fpb_id && r.fpb_id && String(r.fpb_id) === String(j.fpb_id)) return true;
                     if (agendaItem && agendaItem.fpb_id && r.fpb_id && String(r.fpb_id) === String(agendaItem.fpb_id)) return true;
                     const matchCasa = compararEquipasIguais(r.equipa_casa, j.equipa_casa);
