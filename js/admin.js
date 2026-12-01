@@ -5051,11 +5051,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let error;
                 let targetId = id;
                 if (!targetId) {
-                    const dup = (currentResultadosGames || []).find(r =>
-                        r.data_jogo === resData.data_jogo &&
-                        compararEquipasIguais(r.equipa_casa, resData.equipa_casa) &&
-                        compararEquipasIguais(r.equipa_fora, resData.equipa_fora)
-                    );
+                    const dup = (currentResultadosGames || []).find(r => {
+                        if (!compararEquipasIguais(r.equipa_casa, resData.equipa_casa) ||
+                            !compararEquipasIguais(r.equipa_fora, resData.equipa_fora)) return false;
+                        if (r.data_jogo !== resData.data_jogo) return false;
+                        const escR = `${r.escalao || ''} ${r.competicao || ''}`.toLowerCase();
+                        const escNew = `${resData.escalao || ''} ${resData.competicao || ''}`.toLowerCase();
+                        const mR = escR.match(/sub\s*(\d+)/);
+                        const mNew = escNew.match(/sub\s*(\d+)/);
+                        if (mR && mNew && mR[1] !== mNew[1]) return false;
+                        if ((escR.includes('fem') && escNew.includes('mas') && !escNew.includes('fem')) ||
+                            (escNew.includes('fem') && escR.includes('mas') && !escR.includes('fem'))) return false;
+                        return true;
+                    });
                     if (dup) targetId = dup.id;
                 }
                 if (targetId) {
@@ -5132,10 +5140,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const mesmoConfronto = compararEquipasIguais(u.equipa_casa, item.equipa_casa) &&
                                            compararEquipasIguais(u.equipa_fora, item.equipa_fora);
                     if (!mesmoConfronto) return false;
+                    const escU = `${u.escalao || ''} ${u.competicao || ''}`.toLowerCase();
+                    const escI = `${item.escalao || ''} ${item.competicao || ''}`.toLowerCase();
+                    const mU = escU.match(/sub\s*(\d+)/);
+                    const mI = escI.match(/sub\s*(\d+)/);
+                    if (mU && mI && mU[1] !== mI[1]) return false;
+                    if ((escU.includes('fem') && escI.includes('mas') && !escI.includes('fem')) ||
+                        (escI.includes('fem') && escU.includes('mas') && !escU.includes('fem'))) return false;
+
                     const mesmaData = (u.data_jogo === item.data_jogo);
-                    const mesmoEscalao = (u.escalao || '').toLowerCase().trim() === (item.escalao || '').toLowerCase().trim();
                     const mesmosPontos = (Number(u.pontos_casa) === Number(item.pontos_casa) && Number(u.pontos_fora) === Number(item.pontos_fora));
-                    return mesmaData || (mesmoEscalao && mesmosPontos);
+                    return mesmaData || mesmosPontos;
                 });
 
                 if (jaExiste) {

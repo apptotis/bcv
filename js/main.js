@@ -352,6 +352,17 @@ async function loadPortalHighlights(supabase) {
         ]);
 
         const rawResultados = resResultados?.data || [];
+        const mesmoEscalaoItem = (a, b) => {
+            const txtA = `${a?.escalao || ''} ${a?.competicao || ''}`.toLowerCase();
+            const txtB = `${b?.escalao || ''} ${b?.competicao || ''}`.toLowerCase();
+            const mA = txtA.match(/sub\s*(\d+)/);
+            const mB = txtB.match(/sub\s*(\d+)/);
+            if (mA && mB && mA[1] !== mB[1]) return false;
+            if ((txtA.includes('fem') && txtB.includes('mas') && !txtB.includes('fem')) ||
+                (txtB.includes('fem') && txtA.includes('mas') && !txtA.includes('fem'))) return false;
+            return true;
+        };
+
         let listaResultados = [];
         // Deduplicar registos vindos da BD por segurança
         rawResultados.forEach(r => {
@@ -359,10 +370,10 @@ async function loadPortalHighlights(supabase) {
                 const mesmoConfronto = compararEquipasSimples(u.equipa_casa, r.equipa_casa) &&
                                        compararEquipasSimples(u.equipa_fora, r.equipa_fora);
                 if (!mesmoConfronto) return false;
-                const mesmoEscalao = (u.escalao || '').toLowerCase().trim() === (r.escalao || '').toLowerCase().trim();
+                if (!mesmoEscalaoItem(u, r)) return false;
                 const mesmaData = (u.data_jogo === r.data_jogo);
                 const mesmosPontos = (Number(u.pontos_casa) === Number(r.pontos_casa) && Number(u.pontos_fora) === Number(r.pontos_fora));
-                return mesmaData || (mesmoEscalao && mesmosPontos);
+                return mesmaData || mesmosPontos;
             });
             if (!dup) listaResultados.push(r);
         });
@@ -388,11 +399,15 @@ async function loadPortalHighlights(supabase) {
                         const pFora = parseInt(j.pontos_fora, 10);
                         if (isNaN(pCasa) || isNaN(pFora)) return;
 
-                        // Verificar se já existe na lista de resultados (por data OU por confronto com mesmo placar)
+                        // Verificar se já existe na lista de resultados (exigindo o mesmo escalão)
+                        const isCN2 = comp.sigla === 'CN2' || /cn2|2ª\s*div/i.test(comp.nome || '');
+                        const escalaoJogoComp = isCN2 ? 'Seniores' : (comp.escalao || 'Sub 14');
+                        const competicaoJogoComp = isCN2 ? 'Sénior Masculino | 2ª Divisão Masculina' : `${comp.escalao || ''} ${comp.sexo || ''} | ${comp.nome || comp.sigla || 'Oficial FPB'}`.trim();
                         const jaExiste = listaResultados.some(r => {
                             const mesmoConfronto = compararEquipasSimples(r.equipa_casa, j.equipa_casa) &&
                                                    compararEquipasSimples(r.equipa_fora, j.equipa_fora);
                             if (!mesmoConfronto) return false;
+                            if (!mesmoEscalaoItem(r, { escalao: escalaoJogoComp, competicao: competicaoJogoComp })) return false;
                             const mesmaData = (r.data_jogo === j.data);
                             const mesmosPontos = (Number(r.pontos_casa) === pCasa && Number(r.pontos_fora) === pFora);
                             return mesmaData || mesmosPontos;
