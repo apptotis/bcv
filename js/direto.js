@@ -83,8 +83,33 @@ document.addEventListener('DOMContentLoaded', async () => {
                 mostrar_chat: true
             };
 
-            const isLive = config.ativo === true;
-            const embedSrc = obterEmbedUrl(config.video_url);
+            let isLive = config.ativo === true;
+            let embedSrc = config.video_url ? obterEmbedUrl(config.video_url) : '';
+
+            // Se não estiver configurado manualmente ou sem URL específico, detetar automaticamente o direto no canal @BCValenca
+            if (!isLive || !config.video_url) {
+                try {
+                    const ytResp = await fetch('/api/youtube-live');
+                    if (ytResp.ok) {
+                        const ytData = await ytResp.json();
+                        if (ytData && ytData.isLive && ytData.videoId) {
+                            isLive = true;
+                            currentVideoId = ytData.videoId;
+                            embedSrc = ytData.embedUrl || `https://www.youtube.com/embed/${ytData.videoId}?autoplay=1&rel=0`;
+                            if (!config.video_url) config.video_url = ytData.watchUrl;
+                            if (!config.titulo || config.titulo.includes('Canal Oficial YouTube')) {
+                                config.titulo = ytData.title || 'Transmissão ao Vivo • BCV TV';
+                            }
+                        }
+                    }
+                } catch (ytErr) {
+                    console.warn("Deteção automática YouTube indisponível:", ytErr);
+                }
+            }
+
+            if (!embedSrc) {
+                embedSrc = obterEmbedUrl(config.video_url);
+            }
 
             if (videoIframe) {
                 videoIframe.src = embedSrc;

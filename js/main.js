@@ -792,9 +792,59 @@ async function loadEquipasMenu(supabase) {
 }
 
 async function loadGlobalClubConfig(supabase) {
+    const aplicarEstadoDiretoUI = (isLive, tituloLive) => {
+        const navLivePills = document.querySelectorAll('.nav-live-pill');
+        const drawerBadges = document.querySelectorAll('.drawer-live-badge, .live-pill-badge');
+
+        navLivePills.forEach(pill => {
+            const txt = pill.querySelector('.live-text');
+            if (txt) txt.textContent = 'BCV TV';
+            if (isLive) {
+                pill.classList.remove('is-offline');
+                pill.classList.add('is-live');
+            } else {
+                pill.classList.remove('is-live');
+                pill.classList.add('is-offline');
+            }
+        });
+
+        drawerBadges.forEach(badge => {
+            badge.textContent = 'AO VIVO';
+            if (isLive) {
+                badge.classList.remove('is-offline');
+                badge.classList.add('is-live');
+            } else {
+                badge.classList.remove('is-live');
+                badge.classList.add('is-offline');
+            }
+        });
+
+        const isDiretoPage = window.location.pathname.toLowerCase().includes('direto');
+        const homePortal = document.querySelector('.portal-main');
+        const existingBanner = document.getElementById('live-broadcast-banner');
+        if (isLive && !isDiretoPage && homePortal && !existingBanner) {
+            const liveBanner = document.createElement('div');
+            liveBanner.id = 'live-broadcast-banner';
+            liveBanner.className = 'live-broadcast-banner';
+            liveBanner.style.background = 'linear-gradient(135deg, #14532d 0%, #16a34a 50%, #15803d 100%)';
+            liveBanner.innerHTML = `
+                <div class="live-banner-content">
+                    <span class="live-pulse-badge" style="color: #16a34a;">🟢 EM DIRETO</span>
+                    <span class="live-banner-title">BCV TV: <strong>${escapeHtml(tituloLive || 'Transmissão ao Vivo')}</strong></span>
+                </div>
+                <a href="direto.html" class="live-banner-btn" style="color: #15803d;">Assistir em Direto ↗</a>
+            `;
+            homePortal.insertBefore(liveBanner, homePortal.firstChild);
+        } else if (!isLive && existingBanner) {
+            existingBanner.remove();
+        }
+    };
+
     try {
         const { data, error } = await supabase.from('clube_config').select('*');
         if (error || !data) return;
+
+        let diretoConfig = null;
 
         data.forEach(item => {
             const dados = item.dados || {};
@@ -814,54 +864,28 @@ async function loadGlobalClubConfig(supabase) {
                     bannerEl.innerHTML = dados.banner_aniversario;
                 }
             } else if (item.chave === 'transmissao_direto') {
-                const isLive = dados.ativo === true;
-                const navLivePills = document.querySelectorAll('.nav-live-pill');
-                const drawerBadges = document.querySelectorAll('.drawer-live-badge, .live-pill-badge');
-
-                navLivePills.forEach(pill => {
-                    const txt = pill.querySelector('.live-text');
-                    if (txt) txt.textContent = 'BCV TV';
-                    if (isLive) {
-                        pill.classList.remove('is-offline');
-                        pill.classList.add('is-live');
-                    } else {
-                        pill.classList.remove('is-live');
-                        pill.classList.add('is-offline');
-                    }
-                });
-
-                drawerBadges.forEach(badge => {
-                    badge.textContent = 'AO VIVO';
-                    if (isLive) {
-                        badge.classList.remove('is-offline');
-                        badge.classList.add('is-live');
-                    } else {
-                        badge.classList.remove('is-live');
-                        badge.classList.add('is-offline');
-                    }
-                });
-
-                // Se estivermos na Homepage (index.html), exibir banner de transmissão no topo quando em direto
-                const homePortal = document.querySelector('.portal-main');
-                const existingBanner = document.getElementById('live-broadcast-banner');
-                if (isLive && homePortal && !existingBanner) {
-                    const liveBanner = document.createElement('div');
-                    liveBanner.id = 'live-broadcast-banner';
-                    liveBanner.className = 'live-broadcast-banner';
-                    liveBanner.style.background = 'linear-gradient(135deg, #14532d 0%, #16a34a 50%, #15803d 100%)';
-                    liveBanner.innerHTML = `
-                        <div class="live-banner-content">
-                            <span class="live-pulse-badge" style="color: #16a34a;">🟢 EM DIRETO</span>
-                            <span class="live-banner-title">BCV TV: <strong>${dados.titulo || 'Transmissão ao Vivo'}</strong></span>
-                        </div>
-                        <a href="direto.html" class="live-banner-btn" style="color: #15803d;">Assistir em Direto ↗</a>
-                    `;
-                    homePortal.insertBefore(liveBanner, homePortal.firstChild);
-                } else if (!isLive && existingBanner) {
-                    existingBanner.remove();
-                }
+                diretoConfig = dados;
             }
         });
+
+        if (diretoConfig && diretoConfig.ativo === true) {
+            aplicarEstadoDiretoUI(true, diretoConfig.titulo);
+        } else {
+            // Deteção automática em tempo real no canal oficial @BCValenca do YouTube
+            try {
+                const ytResp = await fetch('/api/youtube-live');
+                if (ytResp.ok) {
+                    const ytData = await ytResp.json();
+                    if (ytData && ytData.isLive) {
+                        aplicarEstadoDiretoUI(true, ytData.title || 'Transmissão ao Vivo');
+                    } else {
+                        aplicarEstadoDiretoUI(false);
+                    }
+                }
+            } catch (ytErr) {
+                aplicarEstadoDiretoUI(false);
+            }
+        }
     } catch (e) {
         console.warn("Aviso ao carregar clube_config global:", e);
     }
