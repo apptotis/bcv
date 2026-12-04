@@ -1781,6 +1781,7 @@
                             <div style="margin-bottom: 14px;">
                                 <label style="display:block; margin-bottom:4px; font-size:0.85rem; font-weight:600; color: var(--text-primary);">Percentagem de Desconto *</label>
                                 <select id="desconto-select-percentagem" required class="admin-input" style="width: 100%; margin: 0;">
+                                    <option value="0">📅 0% — Sem Desconto (Apenas Mês de Entrada)</option>
                                     <option value="50" selected>🏷️ 50% de Desconto (Padrão BCV)</option>
                                     <option value="25">🏷️ 25% de Desconto</option>
                                     <option value="75">🏷️ 75% de Desconto</option>
@@ -1788,10 +1789,28 @@
                                 </select>
                             </div>
 
+                            <div style="margin-bottom: 14px;">
+                                <label style="display:block; margin-bottom:4px; font-size:0.85rem; font-weight:600; color: var(--text-primary);">Mês de Entrada / Início de Quotas</label>
+                                <select id="desconto-select-mes-inicio" class="admin-input" style="width: 100%; margin: 0;">
+                                    <option value="2026-09" selected>Início da Época (Setembro 2026)</option>
+                                    <option value="2026-10">Outubro 2026 (Isento Set)</option>
+                                    <option value="2026-11">Novembro 2026 (Isento Set-Out)</option>
+                                    <option value="2026-12">Dezembro 2026 (Isento Set-Nov)</option>
+                                    <option value="2027-01">Janeiro 2027 (Isento Set-Dez)</option>
+                                    <option value="2027-02">Fevereiro 2027 (Isento Set-Jan)</option>
+                                    <option value="2027-03">Março 2027 (Isento Set-Fev)</option>
+                                    <option value="2027-04">Abril 2027 (Isento Set-Mar)</option>
+                                    <option value="2027-05">Maio 2027 (Isento Set-Abr)</option>
+                                    <option value="2027-06">Junho 2027 (Isento Set-Mai)</option>
+                                </select>
+                                <small style="display: block; color: var(--text-secondary); font-size: 0.74rem; margin-top: 3px;">Os meses anteriores ao mês de entrada não aparecerão em dívida.</small>
+                            </div>
+
                             <div style="margin-bottom: 16px;">
                                 <label style="display:block; margin-bottom:4px; font-size:0.85rem; font-weight:600; color: var(--text-primary);">Motivo / Justificação *</label>
                                 <select id="desconto-select-motivo-padrao" class="admin-input" style="margin-bottom: 8px;">
                                     <option value="Irmão(ã) no Clube (2º Atleta)">Irmão(ã) no Clube (2º Atleta)</option>
+                                    <option value="Entrada a Meio da Época">Entrada a Meio da Época</option>
                                     <option value="Filho de Treinador / Dirigente">Filho de Treinador / Dirigente</option>
                                     <option value="Apoio Social / Bolseiro">Apoio Social / Bolseiro</option>
                                     <option value="Acordo Especial da Direção">Acordo Especial da Direção</option>
@@ -3526,6 +3545,6 @@
 
     <!-- Scripts -->
     <script src="js/config.js"></script>
-    <script src="js/admin.js?v=20261201_0028"></script>
+    <script src="js/admin.js?v=20261204_2355"></script>
 </body>
 </html>

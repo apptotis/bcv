@@ -7504,15 +7504,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             (currentAtletas || []).forEach(a => {
                 const dConfig = descontosAtletasMap[a.id];
                 const dCol = Number(a.desconto_mensalidade || 0);
+                a.mes_inicio_quotas = (dConfig && dConfig.mes_inicio) ? dConfig.mes_inicio : '2026-09';
                 if (dCol > 0) {
                     a.desconto_mensalidade = dCol;
                     a.desconto_motivo = a.desconto_motivo || 'Desconto 50%';
                     if (!descontosAtletasMap[a.id]) {
-                        descontosAtletasMap[a.id] = { atleta_id: a.id, percentagem: dCol, motivo: a.desconto_motivo };
+                        descontosAtletasMap[a.id] = { atleta_id: a.id, percentagem: dCol, motivo: a.desconto_motivo, mes_inicio: a.mes_inicio_quotas };
                     }
-                } else if (dConfig && Number(dConfig.percentagem) > 0) {
-                    a.desconto_mensalidade = Number(dConfig.percentagem);
-                    a.desconto_motivo = dConfig.motivo || 'Desconto 50%';
+                } else if (dConfig && (Number(dConfig.percentagem) > 0 || (dConfig.mes_inicio && dConfig.mes_inicio > '2026-09'))) {
+                    a.desconto_mensalidade = Number(dConfig.percentagem || 0);
+                    a.desconto_motivo = dConfig.motivo || (a.desconto_mensalidade > 0 ? 'Desconto 50%' : 'Entrada a Meio da Época');
                 } else {
                     a.desconto_mensalidade = 0;
                     a.desconto_motivo = null;
@@ -8245,6 +8246,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const descontoEditAtletaId = document.getElementById('desconto-edit-atleta-id');
     const descontoSelectAtleta = document.getElementById('desconto-select-atleta');
     const descontoSelectPercentagem = document.getElementById('desconto-select-percentagem');
+    const descontoSelectMesInicio = document.getElementById('desconto-select-mes-inicio');
     const descontoSelectMotivoPadrao = document.getElementById('desconto-select-motivo-padrao');
     const descontoInputMotivo = document.getElementById('desconto-input-motivo');
 
@@ -8274,15 +8276,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             (currentAtletas || []).forEach(a => {
                 const dConfig = descontosAtletasMap[a.id];
                 const dCol = Number(a.desconto_mensalidade || 0);
+                a.mes_inicio_quotas = (dConfig && dConfig.mes_inicio) ? dConfig.mes_inicio : '2026-09';
                 if (dCol > 0) {
                     a.desconto_mensalidade = dCol;
                     a.desconto_motivo = a.desconto_motivo || 'Desconto 50%';
                     if (!descontosAtletasMap[a.id]) {
-                        descontosAtletasMap[a.id] = { atleta_id: a.id, percentagem: dCol, motivo: a.desconto_motivo };
+                        descontosAtletasMap[a.id] = { atleta_id: a.id, percentagem: dCol, motivo: a.desconto_motivo, mes_inicio: a.mes_inicio_quotas };
                     }
-                } else if (dConfig && Number(dConfig.percentagem) > 0) {
-                    a.desconto_mensalidade = Number(dConfig.percentagem);
-                    a.desconto_motivo = dConfig.motivo || 'Desconto 50%';
+                } else if (dConfig && (Number(dConfig.percentagem) > 0 || (dConfig.mes_inicio && dConfig.mes_inicio > '2026-09'))) {
+                    a.desconto_mensalidade = Number(dConfig.percentagem || 0);
+                    a.desconto_motivo = dConfig.motivo || (a.desconto_mensalidade > 0 ? 'Desconto 50%' : 'Entrada a Meio da Época');
                 } else {
                     a.desconto_mensalidade = 0;
                     a.desconto_motivo = null;
@@ -8303,10 +8306,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const fEsc = (adminDescFilterEscalao?.value || 'todos').toLowerCase();
         const fSearch = (adminDescFilterSearch?.value || '').toLowerCase().trim();
 
-        // Atletas com desconto ativo
+        // Atletas com desconto ativo ou mês de entrada posterior
         const atletasComDesconto = (currentAtletas || []).filter(a => {
             const pct = Number(a.desconto_mensalidade || 0);
-            if (pct <= 0) return false;
+            const temMesInicio = a.mes_inicio_quotas && a.mes_inicio_quotas > '2026-09';
+            if (pct <= 0 && !temMesInicio) return false;
 
             if (fEsc !== 'todos') {
                 const aEsc = (a.escalao || '').toLowerCase();
@@ -8350,10 +8354,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             const esc = a.escalao || 'Sem Escalão';
             const cfg = tabelaPrecosQuotas[esc] || { mensal: 25.00 };
             const baseVal = Number(cfg.mensal !== undefined ? cfg.mensal : 25.00);
-            const pct = Number(a.desconto_mensalidade || 50);
+            const pct = Number(a.desconto_mensalidade || 0);
             const fator = Math.max(0, (100 - pct) / 100);
             const valDesc = baseVal * fator;
-            const motivo = a.desconto_motivo || 'Desconto 50%';
+            const motivo = a.desconto_motivo || (pct > 0 ? `Desconto ${pct}%` : 'Entrada a Meio da Época');
+            const mesInicio = a.mes_inicio_quotas && a.mes_inicio_quotas > '2026-09' ? a.mes_inicio_quotas : '';
+            const nomesMesesMap = {
+                '2026-10': 'Out 2026', '2026-11': 'Nov 2026', '2026-12': 'Dez 2026',
+                '2027-01': 'Jan 2027', '2027-02': 'Fev 2027', '2027-03': 'Mar 2027',
+                '2027-04': 'Abr 2027', '2027-05': 'Mai 2027', '2027-06': 'Jun 2027'
+            };
+            const mesInicioBadge = mesInicio
+                ? `<span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 0.76rem; display: inline-flex; align-items: center; gap: 3px; margin-top: 3px;">📅 Desde ${nomesMesesMap[mesInicio] || mesInicio}</span>`
+                : '';
 
             const avatarHtml = a.foto_url
                 ? `<img src="${a.foto_url}" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0;" alt="${escapeHtml(a.nome)}">`
@@ -8376,12 +8389,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </span>
                     </td>
                     <td style="padding: 10px; text-align: center;">
-                        <span style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 4px;">
-                            🏷️ ${pct}%
-                        </span>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+                            ${pct > 0 ? `<span style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 4px;">🏷️ ${pct}%</span>` : '<span style="font-size: 0.76rem; color: var(--text-secondary);">Sem desconto</span>'}
+                            ${mesInicioBadge}
+                        </div>
                     </td>
                     <td style="padding: 10px;">
-                        <span style="text-decoration: line-through; color: #94a3b8; font-size: 0.82rem; margin-right: 4px;">${baseVal.toFixed(2)}€</span>
+                        ${pct > 0 ? `<span style="text-decoration: line-through; color: #94a3b8; font-size: 0.82rem; margin-right: 4px;">${baseVal.toFixed(2)}€</span>` : ''}
                         <strong style="color: #059669; font-size: 0.95rem;">${valDesc.toFixed(2)} €</strong>
                         <span style="font-size: 0.75rem; color: var(--text-secondary);">/mês</span>
                     </td>
@@ -8426,10 +8440,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 descontoSelectAtleta.value = a.id;
                 descontoSelectAtleta.disabled = true;
             }
-            if (descontoSelectPercentagem) descontoSelectPercentagem.value = String(a.desconto_mensalidade || '50');
+            if (descontoSelectPercentagem) descontoSelectPercentagem.value = String(a.desconto_mensalidade !== undefined ? a.desconto_mensalidade : '50');
+            if (descontoSelectMesInicio) descontoSelectMesInicio.value = a.mes_inicio_quotas || '2026-09';
             if (descontoInputMotivo) descontoInputMotivo.value = a.desconto_motivo || 'Irmão(ã) no Clube (2º Atleta)';
             if (descontoSelectMotivoPadrao) {
-                descontoSelectMotivoPadrao.value = ['Irmão(ã) no Clube (2º Atleta)', 'Filho de Treinador / Dirigente', 'Apoio Social / Bolseiro', 'Acordo Especial da Direção'].includes(a.desconto_motivo) ? a.desconto_motivo : 'Outro';
+                descontoSelectMotivoPadrao.value = ['Irmão(ã) no Clube (2º Atleta)', 'Entrada a Meio da Época', 'Filho de Treinador / Dirigente', 'Apoio Social / Bolseiro', 'Acordo Especial da Direção'].includes(a.desconto_motivo) ? a.desconto_motivo : 'Outro';
             }
         } else {
             const titleEl = document.getElementById('modal-atribuir-desconto-title');
@@ -8440,6 +8455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 descontoSelectAtleta.disabled = false;
             }
             if (descontoSelectPercentagem) descontoSelectPercentagem.value = '50';
+            if (descontoSelectMesInicio) descontoSelectMesInicio.value = '2026-09';
             if (descontoSelectMotivoPadrao) descontoSelectMotivoPadrao.value = 'Irmão(ã) no Clube (2º Atleta)';
             if (descontoInputMotivo) descontoInputMotivo.value = 'Irmão(ã) no Clube (2º Atleta)';
         }
@@ -8481,8 +8497,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            const pct = Number(descontoSelectPercentagem?.value) || 50;
-            const motivo = (descontoInputMotivo?.value || 'Desconto 50%').trim();
+            const pct = descontoSelectPercentagem && descontoSelectPercentagem.value !== '' ? Number(descontoSelectPercentagem.value) : 50;
+            const mesInicio = descontoSelectMesInicio?.value || '2026-09';
+            const motivo = (descontoInputMotivo?.value || (pct > 0 ? `Desconto ${pct}%` : 'Entrada a Meio da Época')).trim();
 
             const btnSave = document.getElementById('btn-save-atribuir-desconto');
             if (btnSave) {
@@ -8491,11 +8508,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             try {
-                // 1. Atualizar mapa de descontos
+                // 1. Atualizar mapa de descontos e início de quotas
                 descontosAtletasMap[atlId] = {
                     atleta_id: atlId,
                     percentagem: pct,
                     motivo: motivo,
+                    mes_inicio: mesInicio,
                     updated_at: new Date().toISOString()
                 };
 
@@ -8521,6 +8539,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (atl) {
                     atl.desconto_mensalidade = pct;
                     atl.desconto_motivo = motivo;
+                    atl.mes_inicio_quotas = mesInicio;
                 }
 
                 window.closeModalAtribuirDesconto();

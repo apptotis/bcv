@@ -630,6 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
             (currentAtletas || []).forEach(a => {
                 const dConfig = descontosMap[a.id];
                 const dCol = Number(a.desconto_mensalidade || 0);
+                a.mes_inicio_quotas = (dConfig && dConfig.mes_inicio) ? dConfig.mes_inicio : '2026-09';
                 if (dCol > 0) {
                     a.desconto_mensalidade = dCol;
                     a.desconto_motivo = a.desconto_motivo || 'Desconto 50%';
@@ -821,6 +822,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let pendentesMes = 0;
 
         currentAtletas.forEach(a => {
+            const mesInicio = a.mes_inicio_quotas || '2026-09';
+            if (mesSel < mesInicio) return; // Ainda não integrava o clube neste mês
             const atletaPags = pagamentosAtletaMap[a.id] || [];
             const hasAnual = atletaPags.some(p => p.mes === 'ANUAL' && p.estado === 'Pago');
             const hasMes = atletaPags.some(p => p.mes === mesSel && p.estado === 'Pago');
@@ -863,10 +866,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (termo && !matchNome && !matchNick) return false;
 
             // Filtro por Estado no Mês Selecionado
+            const mesInicio = a.mes_inicio_quotas || '2026-09';
+            const antesEntrada = mesSel < mesInicio;
             const atletaPags = pagamentosAtletaMap[a.id] || [];
             const hasAnual = atletaPags.some(p => p.mes === 'ANUAL' && p.estado === 'Pago');
             const hasMes = atletaPags.some(p => p.mes === mesSel && p.estado === 'Pago');
-            const isPago = hasAnual || hasMes;
+            const isPago = hasAnual || hasMes || antesEntrada;
 
             if (estadoSel === 'pago' && !isPago) return false;
             if (estadoSel === 'pendente' && isPago) return false;
@@ -894,6 +899,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const descBadge = descPct > 0 
                 ? `<span style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; margin-left: 6px; display: inline-flex; align-items: center; gap: 3px;" title="${escapeHtml(a.desconto_motivo || 'Desconto 50%')}">🏷️ ${descPct}% Desc.</span>`
                 : '';
+            const mesInicioBadge = (a.mes_inicio_quotas && a.mes_inicio_quotas > '2026-09')
+                ? `<span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; margin-left: 4px; display: inline-flex; align-items: center; gap: 3px;">📅 Desde ${MESES_EPOCA.find(m => m.key === a.mes_inicio_quotas)?.label.split(' ')[0] || a.mes_inicio_quotas}</span>`
+                : '';
 
             html += `
                 <div class="atleta-card">
@@ -902,7 +910,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="atleta-info">
                             <div class="atleta-nome" style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
                                 <span>${escapeHtml(a.nome)}</span>
-                                ${descBadge}
+                                ${descBadge}${mesInicioBadge}
                             </div>
                         </div>
                     </div>
@@ -1062,9 +1070,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 valor: precos.anual
             });
         } else {
-            // Verificar quais meses estão por pagar
+            // Verificar quais meses estão por pagar (respeitando o mês de entrada do atleta)
+            const mesInicioAtleta = atleta.mes_inicio_quotas || '2026-09';
             const mesesPendentes = [];
             MESES_EPOCA.forEach(m => {
+                if (m.key < mesInicioAtleta) return; // Anterior à entrada do atleta no clube
                 const mesPago = atletaPags.some(p => p.mes === m.key && p.estado === 'Pago');
                 const cobertoPorBianual = (hasBianual1 && m.sem === '1') || (hasBianual2 && m.sem === '2');
                 
@@ -1113,6 +1123,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
             } else {
+                // Banner Informativo de Entrada a Meio da Época (se aplicável ao atleta)
+                if (mesInicioAtleta > '2026-09') {
+                    const mesLabelEntrada = MESES_EPOCA.find(m => m.key === mesInicioAtleta)?.label || mesInicioAtleta;
+                    htmlQuotas += `
+                        <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 1.25rem;">📅</span>
+                            <div style="flex: 1; font-size: 0.78rem; color: #1e40af; line-height: 1.35;">
+                                <strong>Entrada em ${escapeHtml(mesLabelEntrada)}</strong><br>
+                                Os meses anteriores à entrada do atleta estão isentos e não contam como dívida.
+                            </div>
+                        </div>
+                    `;
+                }
+
                 // Banner Informativo de Desconto (se aplicável ao atleta)
                 if (precos.desconto > 0) {
                     htmlQuotas += `

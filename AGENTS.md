@@ -96,5 +96,5 @@
 - [2026-11-26] Gemini: Ajustes mobile na publicidade: redução para metade do espaço entre o cabeçalho e o card (margin-top 10px), eliminação de padding interno e preenchimento a 100% da imagem até ao limite do card.
 - [2026-11-26] Gemini: Padronização da publicidade mobile com altura rígida de 100px (320x100) e object-fit contain centrado, eliminando oscilações de layout.
 - [2026-11-28] Gemini: Fusão automática em runtime de jogos de resultados_bcv na classificação oficial (js/classificacoes.js, js/main.js), garantindo contagem dos 7 jogos de Sub 16 Feminino.
-- [2026-12-01] Gemini: Correção da deduplicação/gravação de resultados por escalão (js/admin.js, js/resultados.js, js/main.js), impedindo sobrescrita e ocultação entre jogos do mesmo dia e adversário em escalões distintos.
-- [2026-12-01] Gemini: Deteção automática de diretos no YouTube @BCValenca via Cloudflare Function (/api/youtube-live, js/main.js, js/direto.js), ativando BCV TV e player direto em tempo real.
+- [2026-12-01] Gemini: Correção da deduplicação/gravação de resultados por escalão (js/admin.js, js/resultados.js, js/main.js) e deteção automática de diretos no YouTube @BCValenca (/api/youtube-live, js/main.js, js/direto.js).
+- [2026-12-04] Gemini: Implementação do campo 'Mês de Entrada / Início de Quotas' por atleta (admin.html, js/admin.js, js/pagamentos.js) via clube_config (descontos_atletas), isentando meses anteriores à entrada do atleta.
