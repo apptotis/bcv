@@ -5299,9 +5299,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     window.deleteResultado = async (id) => {
         if (!confirm("Tem a certeza que deseja eliminar este resultado?")) return;
+        const jogoAlvo = (currentResultadosGames || []).find(g => String(g.id) === String(id));
         const { error } = await supabase.from('resultados_bcv').delete().eq('id', id);
-        if (error) alert("Erro ao eliminar: " + error.message);
-        else loadResultados();
+        if (error) {
+            alert("Erro ao eliminar: " + error.message);
+        } else {
+            if (jogoAlvo && typeof window.removerResultadoDoQuadroSerie === 'function') {
+                await window.removerResultadoDoQuadroSerie(jogoAlvo);
+            }
+            loadResultados();
+        }
     };
 
     // ==========================================
@@ -11462,6 +11469,72 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
     window.sincronizarResultadoComQuadroSerie = sincronizarResultadoComQuadroSerie;
+
+    async function removerResultadoDoQuadroSerie(resData) {
+        if (!resData) return;
+        try {
+            if (!currentCompeticoes || currentCompeticoes.length === 0) {
+                const { data: cfgRow } = await supabase.from('clube_config').select('dados').eq('chave', 'competicoes').maybeSingle();
+                if (cfgRow && Array.isArray(cfgRow.dados)) currentCompeticoes = cfgRow.dados;
+            }
+            if (!currentCompeticoes || currentCompeticoes.length === 0) return;
+
+            const esc = (resData.escalao || '').toLowerCase();
+            const compNome = (resData.competicao || '').toLowerCase();
+            const casa = (resData.equipa_casa || '').trim();
+            const fora = (resData.equipa_fora || '').trim();
+            const dataJogo = resData.data_jogo;
+            const pCasa = parseInt(resData.pontos_casa, 10);
+            const pFora = parseInt(resData.pontos_fora, 10);
+
+            const isRes14 = esc.includes('14') || compNome.includes('14');
+            const isRes16 = esc.includes('16') || compNome.includes('16');
+            const isRes18 = esc.includes('18') || compNome.includes('18');
+            const isResSen = esc.includes('sen') || compNome.includes('cn2') || compNome.includes('2ª divisão') || compNome.includes('2a divisao');
+            const isResFem = esc.includes('fem') || compNome.includes('fem');
+
+            const comp = currentCompeticoes.find(c => {
+                const cEsc = (c.escalao || '').toLowerCase();
+                const cSigla = (c.sigla || '').toLowerCase();
+                const cNome = (c.nome || '').toLowerCase();
+                const cSex = (c.sexo || '').toLowerCase();
+
+                const isComp14 = cEsc.includes('14') || cSigla.includes('14');
+                const isComp16 = cEsc.includes('16') || cSigla.includes('16');
+                const isComp18 = cEsc.includes('18') || cSigla.includes('18');
+                const isCompSen = cEsc.includes('sen') || cSigla.includes('cn2') || cNome.includes('cn2') || cNome.includes('2ª divisão');
+                const isCompFem = cSex.includes('fem') || cSigla.includes('fem') || cNome.includes('fem');
+
+                if (isRes14 && isComp14) return isResFem ? isCompFem : !isCompFem;
+                if (isRes16 && isComp16) return isResFem ? isCompFem : !isCompFem;
+                if (isRes18 && isComp18) return isResFem ? isCompFem : !isCompFem;
+                if (isResSen && isCompSen) return isResFem ? isCompFem : !isCompFem;
+                return false;
+            });
+
+            if (!comp || !Array.isArray(comp.jogos_serie)) return;
+
+            const antesLen = comp.jogos_serie.length;
+            comp.jogos_serie = comp.jogos_serie.filter(j => {
+                const matchEquipas = compararEquipasIguais(j.equipa_casa, casa) && compararEquipasIguais(j.equipa_fora, fora);
+                if (!matchEquipas) return true;
+                const matchData = dataJogo && j.data && j.data === dataJogo;
+                const matchPontos = !isNaN(pCasa) && !isNaN(pFora) && Number(j.pontos_casa) === pCasa && Number(j.pontos_fora) === pFora;
+                return !(matchData || matchPontos);
+            });
+
+            if (comp.jogos_serie.length < antesLen) {
+                if (Array.isArray(comp.tabela_serie) && comp.tabela_serie.length > 0) {
+                    comp.tabela_serie = calcularClassificacaoEquipasSerie(comp.tabela_serie, comp.jogos_serie);
+                }
+                await saveCompeticoesToSupabase(currentCompeticoes, false);
+                console.log(`[Sincronização Remoção]: Jogo removido da série de ${comp.sigla || comp.nome} e classificação recalculada.`);
+            }
+        } catch (err) {
+            console.warn("Aviso ao remover resultado do quadro da série:", err);
+        }
+    }
+    window.removerResultadoDoQuadroSerie = removerResultadoDoQuadroSerie;
 
     window.salvarTabelaSerie = async function() {
         if (!currentSerieCompId) return;
