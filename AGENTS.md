@@ -98,3 +98,4 @@
 - [2026-11-28] Gemini: Fusão automática em runtime de jogos de resultados_bcv na classificação oficial (js/classificacoes.js, js/main.js), garantindo contagem dos 7 jogos de Sub 16 Feminino.
 - [2026-12-01] Gemini: Correção da deduplicação/gravação de resultados por escalão (js/admin.js, js/resultados.js, js/main.js) e deteção automática de diretos no YouTube @BCValenca (/api/youtube-live, js/main.js, js/direto.js).
 - [2026-12-04] Gemini: Implementação do campo 'Mês de Entrada / Início de Quotas' por atleta (admin.html, js/admin.js, js/pagamentos.js) via clube_config (descontos_atletas), isentando meses anteriores à entrada do atleta.
+- [2026-12-05] Gemini: Implementação da Biblioteca Técnica exclusiva para Treinadores (setup_biblioteca.sql, treinador.html, js/treinador.js) com upload de PDF/DOC/Vídeos e links de vídeo, e gestão exclusiva de categorias no Admin (admin.html, js/admin.js).

@@ -117,6 +117,14 @@
                         </div>
                     </button>
 
+                    <button type="button" class="drawer-item" data-tab="tab-biblioteca">
+                        <span class="item-icon">📚</span>
+                        <div class="item-text">
+                            <span class="item-label">Biblioteca</span>
+                            <span class="item-desc">PDFs, documentos e vídeos técnicos</span>
+                        </div>
+                    </button>
+
                     <button type="button" class="drawer-item" data-tab="tab-sos">
                         <span class="item-icon">🆘</span>
                         <div class="item-text">
@@ -317,7 +325,122 @@
                 </div>
             </section>
 
+            <!-- ======================================================= -->
+            <!-- ABA 5: BIBLIOTECA TÉCNICA (EXCLUSIVO TREINADORES)       -->
+            <!-- ======================================================= -->
+            <section id="tab-biblioteca" class="tab-content">
+                <div class="control-card" style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                        <div>
+                            <h3 style="margin: 0; font-size: 1rem; color: #581c87;">📚 Biblioteca Técnica</h3>
+                            <span style="font-size: 0.76rem; color: var(--text-muted);">Base de conhecimento exclusiva dos treinadores BCV</span>
+                        </div>
+                        <button type="button" id="btn-bib-abrir-modal" style="background: linear-gradient(135deg, #7e22ce, #6b21a8); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(126,34,206,0.25);">
+                            ➕ Adicionar
+                        </button>
+                    </div>
+                    <input type="text" id="bib-filtro-pesquisa" class="mobile-input" placeholder="🔍 Pesquisar por título, descrição ou treinador...">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <select id="bib-filtro-categoria" class="mobile-input" style="margin: 0;">
+                            <option value="todas">Todas as Categorias</option>
+                        </select>
+                        <select id="bib-filtro-tipo" class="mobile-input" style="margin: 0;">
+                            <option value="todos">Todos os Formatos</option>
+                            <option value="pdf">📕 Apenas PDF</option>
+                            <option value="doc">📘 Documentos (DOC)</option>
+                            <option value="video">🎬 Vídeos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="lista-biblioteca-container" style="display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px;">
+                    <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+                        A carregar biblioteca...
+                    </div>
+                </div>
+            </section>
+
         </main>
+
+        <!-- ======================================================= -->
+        <!-- MODAL: ADICIONAR MATERIAL À BIBLIOTECA                  -->
+        <!-- ======================================================= -->
+        <div id="modal-biblioteca-adicionar" class="modal-overlay">
+            <div class="modal-sheet ficha-atleta-sheet" style="max-height: 92vh;">
+                <div class="ficha-header-bar">
+                    <div class="ficha-header-title">
+                        <span>📚</span>
+                        <span>Adicionar à Biblioteca</span>
+                    </div>
+                    <button type="button" class="btn-close-sheet" onclick="window.closeModalBibAdicionar()">✕</button>
+                </div>
+                <div class="ficha-body-scroll" style="padding: 16px;">
+                    <form id="form-bib-adicionar" style="display: flex; flex-direction: column; gap: 12px;">
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Categoria *</label>
+                            <select id="bib-add-categoria" class="mobile-input" required style="margin: 0; width: 100%;">
+                                <option value="">A carregar categorias...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Título *</label>
+                            <input type="text" id="bib-add-titulo" class="mobile-input" required placeholder="Ex: Exercício 3x3 Transição Rápida" style="margin: 0; width: 100%;">
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Pequena Descrição</label>
+                            <textarea id="bib-add-descricao" class="mobile-input" rows="3" placeholder="Objetivo, idade recomendada ou notas rápidas..." style="margin: 0; width: 100%; resize: vertical; font-family: inherit;"></textarea>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; color: #334155;">Tipo de Conteúdo *</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <button type="button" id="btn-bib-modo-ficheiro" class="bib-modo-btn active" onclick="window.setBibModo('ficheiro')" style="padding: 10px 8px; border-radius: 8px; border: 1.5px solid #7e22ce; background: #faf5ff; color: #7e22ce; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+                                    📎 Ficheiro (PDF/DOC/Vídeo)
+                                </button>
+                                <button type="button" id="btn-bib-modo-link" class="bib-modo-btn" onclick="window.setBibModo('link')" style="padding: 10px 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+                                    🔗 Link de Vídeo (YouTube...)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="bib-box-ficheiro">
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Selecionar Ficheiro (PDF, DOC, DOCX, PPT, MP4...) *</label>
+                            <input type="file" id="bib-add-ficheiro" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp4,.mov,.webm,.png,.jpg,.jpeg" class="mobile-input" style="margin: 0; width: 100%; padding: 8px;">
+                            <small style="display: block; color: #64748b; font-size: 0.72rem; margin-top: 4px;">Tamanho máximo recomendado para upload direto: 50 MB.</small>
+                        </div>
+
+                        <div id="bib-box-link" style="display: none;">
+                            <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Link do Vídeo (YouTube, Vimeo ou Google Drive) *</label>
+                            <input type="url" id="bib-add-link" class="mobile-input" placeholder="https://www.youtube.com/watch?v=..." style="margin: 0; width: 100%;">
+                        </div>
+
+                        <div id="bib-add-status" style="display: none; font-size: 0.82rem; font-weight: 600; padding: 8px 10px; border-radius: 8px;"></div>
+
+                        <button type="submit" id="btn-bib-guardar" style="background: linear-gradient(135deg, #7e22ce, #6b21a8); color: #fff; border: none; border-radius: 10px; padding: 12px; font-weight: 800; font-size: 0.92rem; cursor: pointer; margin-top: 4px;">
+                            💾 Publicar na Biblioteca
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- MODAL: VISUALIZAR VÍDEO / PREVIEW                       -->
+        <!-- ======================================================= -->
+        <div id="modal-biblioteca-preview" class="modal-overlay">
+            <div class="modal-sheet ficha-atleta-sheet" style="max-height: 90vh;">
+                <div class="ficha-header-bar">
+                    <div class="ficha-header-title">
+                        <span>🎬</span>
+                        <span id="bib-preview-titulo">Pré-visualização</span>
+                    </div>
+                    <button type="button" class="btn-close-sheet" onclick="window.closeModalBibPreview()">✕</button>
+                </div>
+                <div class="ficha-body-scroll" id="bib-preview-body" style="padding: 14px;"></div>
+            </div>
+        </div>
 
         <!-- ======================================================= -->
         <!-- MODAL BOTTOM SHEET: FICHA INDIVIDUAL DO ATLETA          -->
@@ -344,6 +467,6 @@
 
     <!-- Scripts -->
     <script src="js/config.js"></script>
-    <script src="js/treinador.js?v=20261105_2"></script>
+    <script src="js/treinador.js?v=20261205_0050"></script>
 </body>
 </html>

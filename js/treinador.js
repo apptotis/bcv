@@ -468,6 +468,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 renderSos();
             } else if (targetTabId === 'tab-relatorios') {
                 loadRelatorioPresencas();
+            } else if (targetTabId === 'tab-biblioteca') {
+                loadBibliotecaTreinador();
             }
         });
     });
@@ -1949,6 +1951,348 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadRelatorioPresencas = loadRelatorioPresencas;
     window.exportarRelatorioPresencasPDF = exportarRelatorioPresencasPDF;
     window.exportarRelatorioPresencasExcel = exportarRelatorioPresencasExcel;
+
+    // ====================================================================
+    // 8. BIBLIOTECA TÉCNICA PARA TREINADORES
+    // ====================================================================
+    let bibCategorias = [];
+    let bibItens = [];
+    let bibModoAtual = 'ficheiro';
+
+    const listaBibContainer = document.getElementById('lista-biblioteca-container');
+    const bibFiltroPesquisa = document.getElementById('bib-filtro-pesquisa');
+    const bibFiltroCategoria = document.getElementById('bib-filtro-categoria');
+    const bibFiltroTipo = document.getElementById('bib-filtro-tipo');
+    const btnBibAbrirModal = document.getElementById('btn-bib-abrir-modal');
+    const modalBibAdicionar = document.getElementById('modal-biblioteca-adicionar');
+    const formBibAdicionar = document.getElementById('form-bib-adicionar');
+    const modalBibPreview = document.getElementById('modal-biblioteca-preview');
+
+    window.setBibModo = function(modo) {
+        bibModoAtual = modo === 'link' ? 'link' : 'ficheiro';
+        const btnF = document.getElementById('btn-bib-modo-ficheiro');
+        const btnL = document.getElementById('btn-bib-modo-link');
+        const boxF = document.getElementById('bib-box-ficheiro');
+        const boxL = document.getElementById('bib-box-link');
+        if (bibModoAtual === 'ficheiro') {
+            if (btnF) { btnF.style.border = '1.5px solid #7e22ce'; btnF.style.background = '#faf5ff'; btnF.style.color = '#7e22ce'; }
+            if (btnL) { btnL.style.border = '1px solid #cbd5e1'; btnL.style.background = '#fff'; btnL.style.color = '#475569'; }
+            if (boxF) boxF.style.display = 'block';
+            if (boxL) boxL.style.display = 'none';
+        } else {
+            if (btnL) { btnL.style.border = '1.5px solid #7e22ce'; btnL.style.background = '#faf5ff'; btnL.style.color = '#7e22ce'; }
+            if (btnF) { btnF.style.border = '1px solid #cbd5e1'; btnF.style.background = '#fff'; btnF.style.color = '#475569'; }
+            if (boxL) boxL.style.display = 'block';
+            if (boxF) boxF.style.display = 'none';
+        }
+    };
+
+    window.openModalBibAdicionar = function() {
+        if (!modalBibAdicionar) return;
+        const selCat = document.getElementById('bib-add-categoria');
+        if (selCat) {
+            if (bibCategorias.length === 0) {
+                selCat.innerHTML = '<option value="" disabled selected>Sem categorias criadas pelo Admin</option>';
+            } else {
+                selCat.innerHTML = '<option value="" disabled selected>Selecionar Categoria...</option>' +
+                    bibCategorias.map(c => `<option value="${c.id}">${escapeHtml(c.icone || '📁')} ${escapeHtml(c.nome)}</option>`).join('');
+            }
+        }
+        if (formBibAdicionar) formBibAdicionar.reset();
+        window.setBibModo('ficheiro');
+        const stEl = document.getElementById('bib-add-status');
+        if (stEl) stEl.style.display = 'none';
+        modalBibAdicionar.classList.add('is-open');
+    };
+
+    window.closeModalBibAdicionar = function() {
+        if (modalBibAdicionar) modalBibAdicionar.classList.remove('is-open');
+    };
+
+    window.closeModalBibPreview = function() {
+        const body = document.getElementById('bib-preview-body');
+        if (body) body.innerHTML = '';
+        if (modalBibPreview) modalBibPreview.classList.remove('is-open');
+    };
+
+    function extrairEmbedVideoBib(url) {
+        if (!url) return null;
+        const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
+        if (yt && yt[1]) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&rel=0`;
+        const vm = url.match(/vimeo\.com\/(\d+)/);
+        if (vm && vm[1]) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`;
+        const gd = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (gd && gd[1]) return `https://drive.google.com/file/d/${gd[1]}/preview`;
+        return null;
+    }
+
+    window.abrirItemBiblioteca = function(id) {
+        const item = bibItens.find(i => i.id === id);
+        if (!item) return;
+
+        if (item.tipo === 'video_link' || item.tipo === 'video_file') {
+            const tituloEl = document.getElementById('bib-preview-titulo');
+            const bodyEl = document.getElementById('bib-preview-body');
+            if (tituloEl) tituloEl.textContent = item.titulo || 'Vídeo';
+            if (bodyEl) {
+                if (item.tipo === 'video_link') {
+                    const embed = extrairEmbedVideoBib(item.ficheiro_url);
+                    if (embed) {
+                        bodyEl.innerHTML = `
+                            <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; background: #000;">
+                                <iframe src="${embed}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+                            </div>
+                            <div style="margin-top: 10px; text-align: right;">
+                                <a href="${escapeHtml(item.ficheiro_url)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.82rem; font-weight: 700; color: #7e22ce; text-decoration: none;">Abrir link original ↗</a>
+                            </div>
+                        `;
+                    } else {
+                        window.open(item.ficheiro_url, '_blank', 'noopener,noreferrer');
+                        return;
+                    }
+                } else {
+                    bodyEl.innerHTML = `
+                        <video controls autoplay style="width: 100%; max-height: 65vh; border-radius: 10px; background: #000;">
+                            <source src="${escapeHtml(item.ficheiro_url)}">
+                            O teu browser não suporta reprodução direta.
+                        </video>
+                        <div style="margin-top: 10px; text-align: right;">
+                            <a href="${escapeHtml(item.ficheiro_url)}" target="_blank" rel="noopener noreferrer" download style="font-size: 0.82rem; font-weight: 700; color: #7e22ce; text-decoration: none;">⬇️ Descarregar vídeo</a>
+                        </div>
+                    `;
+                }
+            }
+            if (modalBibPreview) modalBibPreview.classList.add('is-open');
+        } else {
+            window.open(item.ficheiro_url, '_blank', 'noopener,noreferrer');
+        }
+    };
+
+    window.eliminarItemBiblioteca = async function(id) {
+        const item = bibItens.find(i => i.id === id);
+        if (!item) return;
+        if (!confirm(`Eliminar "${item.titulo}" da Biblioteca?`)) return;
+        try {
+            if (item.ficheiro_url && item.ficheiro_url.includes('/storage/v1/object/public/biblioteca/')) {
+                const pathPart = item.ficheiro_url.split('/storage/v1/object/public/biblioteca/')[1];
+                if (pathPart) await supabase.storage.from('biblioteca').remove([decodeURIComponent(pathPart)]);
+            }
+            const { error } = await supabase.from('biblioteca_itens').delete().eq('id', id);
+            if (error) throw error;
+            await loadBibliotecaTreinador();
+        } catch (err) {
+            alert('Erro ao eliminar: ' + err.message);
+        }
+    };
+
+    async function loadBibliotecaTreinador() {
+        if (!listaBibContainer || !supabase) return;
+        try {
+            const [resCats, resItens] = await Promise.all([
+                supabase.from('biblioteca_categorias').select('*').eq('ativo', true).order('ordem', { ascending: true }).order('nome', { ascending: true }),
+                supabase.from('biblioteca_itens').select('*').order('created_at', { ascending: false })
+            ]);
+
+            if (resCats.error) throw resCats.error;
+            bibCategorias = resCats.data || [];
+            bibItens = resItens.data || [];
+
+            if (bibFiltroCategoria) {
+                const curVal = bibFiltroCategoria.value || 'todas';
+                bibFiltroCategoria.innerHTML = '<option value="todas">Todas as Categorias</option>' +
+                    bibCategorias.map(c => `<option value="${c.id}">${escapeHtml(c.icone || '📁')} ${escapeHtml(c.nome)}</option>`).join('');
+                bibFiltroCategoria.value = curVal;
+            }
+
+            renderBibliotecaTreinador();
+        } catch (err) {
+            console.error('Erro ao carregar Biblioteca:', err);
+            listaBibContainer.innerHTML = `<div style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; text-align: center; font-size: 0.85rem;">Erro ao carregar Biblioteca: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function renderBibliotecaTreinador() {
+        if (!listaBibContainer) return;
+        const termo = (bibFiltroPesquisa?.value || '').toLowerCase().trim();
+        const catSel = bibFiltroCategoria?.value || 'todas';
+        const tipoSel = bibFiltroTipo?.value || 'todos';
+
+        const catMap = {};
+        bibCategorias.forEach(c => { catMap[c.id] = c; });
+
+        const filtrados = bibItens.filter(item => {
+            if (catSel !== 'todas' && String(item.categoria_id) !== String(catSel)) return false;
+            if (tipoSel === 'pdf' && item.tipo !== 'pdf') return false;
+            if (tipoSel === 'doc' && item.tipo !== 'doc') return false;
+            if (tipoSel === 'video' && item.tipo !== 'video_link' && item.tipo !== 'video_file') return false;
+            if (termo) {
+                const hay = `${item.titulo || ''} ${item.descricao || ''} ${item.autor_nome || ''}`.toLowerCase();
+                if (!hay.includes(termo)) return false;
+            }
+            return true;
+        });
+
+        if (filtrados.length === 0) {
+            listaBibContainer.innerHTML = `
+                <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 28px 18px; text-align: center; color: var(--text-muted);">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">📚</div>
+                    <strong style="display: block; color: #334155; margin-bottom: 4px;">Ainda sem materiais para este filtro</strong>
+                    <span style="font-size: 0.82rem;">Clica em <strong>➕ Adicionar</strong> para partilhar PDFs, documentos ou vídeos com a equipa técnica.</span>
+                </div>
+            `;
+            return;
+        }
+
+        const isAdmin = userProfile && String(userProfile.role || '').toLowerCase() === 'admin';
+
+        listaBibContainer.innerHTML = filtrados.map(item => {
+            const cat = catMap[item.categoria_id];
+            const catHtml = cat
+                ? `<span style="background: #f3e8ff; color: #7e22ce; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">${escapeHtml(cat.icone || '📁')} ${escapeHtml(cat.nome)}</span>`
+                : `<span style="background: #f1f5f9; color: #64748b; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">📁 Geral</span>`;
+
+            let tipoIcon = '📎';
+            let tipoLabel = 'Ficheiro';
+            let tipoBg = '#f1f5f9';
+            let tipoColor = '#475569';
+            let acaoLabel = 'Abrir / Descarregar';
+
+            if (item.tipo === 'pdf') {
+                tipoIcon = '📕'; tipoLabel = 'PDF'; tipoBg = '#fee2e2'; tipoColor = '#b91c1c'; acaoLabel = 'Abrir PDF';
+            } else if (item.tipo === 'doc') {
+                tipoIcon = '📘'; tipoLabel = 'Documento'; tipoBg = '#dbeafe'; tipoColor = '#1d4ed8'; acaoLabel = 'Descarregar DOC';
+            } else if (item.tipo === 'video_link' || item.tipo === 'video_file') {
+                tipoIcon = '🎬'; tipoLabel = 'Vídeo'; tipoBg = '#ede9fe'; tipoColor = '#6d28d9'; acaoLabel = 'Ver Vídeo';
+            }
+
+            const dataStr = item.created_at ? new Date(item.created_at).toLocaleDateString('pt-PT') : '';
+            const podeEliminar = isAdmin || (currentUser && item.autor_id === currentUser.id);
+
+            return `
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #7e22ce; border-radius: 12px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            ${catHtml}
+                            <span style="background: ${tipoBg}; color: ${tipoColor}; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">${tipoIcon} ${tipoLabel}</span>
+                        </div>
+                        <span style="font-size: 0.74rem; color: #64748b;">${dataStr}</span>
+                    </div>
+
+                    <div>
+                        <h4 style="margin: 0; font-size: 0.96rem; color: #0f172a; line-height: 1.3;">${escapeHtml(item.titulo)}</h4>
+                        ${item.descricao ? `<p style="margin: 4px 0 0 0; font-size: 0.82rem; color: #475569; line-height: 1.4;">${escapeHtml(item.descricao)}</p>` : ''}
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px dashed #e2e8f0; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-size: 0.76rem; color: #64748b; font-weight: 600;">👤 ${escapeHtml(item.autor_nome || 'Treinador BCV')}</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" onclick="window.abrirItemBiblioteca(${item.id})" style="background: #7e22ce; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
+                                ${tipoIcon} ${acaoLabel}
+                            </button>
+                            ${podeEliminar ? `<button type="button" onclick="window.eliminarItemBiblioteca(${item.id})" title="Eliminar" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 8px; padding: 7px 10px; font-size: 0.78rem; cursor: pointer;">🗑️</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    if (btnBibAbrirModal) btnBibAbrirModal.addEventListener('click', window.openModalBibAdicionar);
+    if (bibFiltroPesquisa) bibFiltroPesquisa.addEventListener('input', renderBibliotecaTreinador);
+    if (bibFiltroCategoria) bibFiltroCategoria.addEventListener('change', renderBibliotecaTreinador);
+    if (bibFiltroTipo) bibFiltroTipo.addEventListener('change', renderBibliotecaTreinador);
+
+    if (formBibAdicionar) {
+        formBibAdicionar.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const categoriaId = document.getElementById('bib-add-categoria')?.value;
+            const titulo = (document.getElementById('bib-add-titulo')?.value || '').trim();
+            const descricao = (document.getElementById('bib-add-descricao')?.value || '').trim();
+            const statusEl = document.getElementById('bib-add-status');
+            const btnGuardar = document.getElementById('btn-bib-guardar');
+
+            if (!categoriaId || !titulo) {
+                alert('Seleciona uma categoria e preenche o título.');
+                return;
+            }
+
+            const autorNome = (userProfile && userProfile.nome) || currentUser?.user_metadata?.nome || currentUser?.email || 'Treinador BCV';
+            const autorId = currentUser?.id || null;
+
+            const showStatus = (txt, isErr = false) => {
+                if (!statusEl) return;
+                statusEl.textContent = txt;
+                statusEl.style.display = 'block';
+                statusEl.style.background = isErr ? '#fef2f2' : '#f0fdf4';
+                statusEl.style.color = isErr ? '#b91c1c' : '#166534';
+            };
+
+            if (btnGuardar) { btnGuardar.disabled = true; btnGuardar.textContent = 'A publicar...'; }
+
+            try {
+                let ficheiroUrl = '';
+                let ficheiroNome = null;
+                let tamanhoBytes = 0;
+                let tipoFinal = 'outro';
+
+                if (bibModoAtual === 'link') {
+                    const linkVal = (document.getElementById('bib-add-link')?.value || '').trim();
+                    if (!linkVal) throw new Error('Insere o link do vídeo.');
+                    ficheiroUrl = linkVal;
+                    tipoFinal = 'video_link';
+                } else {
+                    const fileInput = document.getElementById('bib-add-ficheiro');
+                    const file = fileInput?.files?.[0];
+                    if (!file) throw new Error('Seleciona um ficheiro (PDF, DOC, Vídeo, etc.).');
+
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (ext === 'pdf') tipoFinal = 'pdf';
+                    else if (['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'odt'].includes(ext)) tipoFinal = 'doc';
+                    else if (['mp4', 'mov', 'webm', 'm4v', 'avi'].includes(ext)) tipoFinal = 'video_file';
+                    else tipoFinal = 'outro';
+
+                    showStatus('⏳ A enviar ficheiro para a Biblioteca...');
+                    const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const storagePath = `itens/${Date.now()}_${safeName}`;
+
+                    const { error: upErr } = await supabase.storage.from('biblioteca').upload(storagePath, file, {
+                        cacheControl: '3600',
+                        upsert: false
+                    });
+                    if (upErr) throw upErr;
+
+                    const { data: pubData } = supabase.storage.from('biblioteca').getPublicUrl(storagePath);
+                    ficheiroUrl = pubData.publicUrl;
+                    ficheiroNome = file.name;
+                    tamanhoBytes = file.size || 0;
+                }
+
+                const { error: insErr } = await supabase.from('biblioteca_itens').insert([{
+                    categoria_id: Number(categoriaId),
+                    titulo,
+                    descricao,
+                    tipo: tipoFinal,
+                    ficheiro_url: ficheiroUrl,
+                    ficheiro_nome: ficheiroNome,
+                    tamanho_bytes: tamanhoBytes,
+                    autor_id: autorId,
+                    autor_nome: autorNome
+                }]);
+
+                if (insErr) throw insErr;
+
+                window.closeModalBibAdicionar();
+                await loadBibliotecaTreinador();
+            } catch (err) {
+                console.error('Erro ao publicar na Biblioteca:', err);
+                showStatus('❌ ' + (err.message || 'Erro ao publicar'), true);
+            } finally {
+                if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.textContent = '💾 Publicar na Biblioteca'; }
+            }
+        });
+    }
+
+    window.loadBibliotecaTreinador = loadBibliotecaTreinador;
 
     // Inicialização da Sessão
     checkSession();

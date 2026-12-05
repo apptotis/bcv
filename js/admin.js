@@ -147,6 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             { tab: 'tab-competicoes', allow: isAdmin || role === 'diretor' || userPerms.includes('competicoes') || userPerms.includes('resultados') || userPerms.includes('equipas') || userPerms.length === 0 },
             { tab: 'tab-patrocinadores', allow: isAdmin || userPerms.includes('patrocinadores') },
             { tab: 'tab-publicidade', allow: isAdmin || userPerms.includes('publicidade') || userPerms.includes('patrocinadores') },
+            { tab: 'tab-biblioteca', allow: isAdmin },
             { tab: 'tab-config', allow: isAdmin || userPerms.includes('config') }
         ];
 
@@ -12081,6 +12082,223 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // =======================================================
+    // BIBLIOTECA TÉCNICA (ADMIN: CATEGORIAS & MODERAÇÃO)
+    // =======================================================
+    let currentBibCategorias = [];
+    let currentBibItens = [];
+
+    const formBibCategoria = document.getElementById('form-biblioteca-categoria');
+    const adminBibCatsTbody = document.getElementById('admin-bib-categorias-tbody');
+    const adminBibItensTbody = document.getElementById('admin-bib-itens-tbody');
+    const adminBibFilterCat = document.getElementById('admin-bib-filter-cat');
+    const adminBibFilterSearch = document.getElementById('admin-bib-filter-search');
+
+    window.loadBibliotecaAdmin = async function() {
+        if (!adminBibCatsTbody) return;
+        try {
+            const [resCats, resItens] = await Promise.all([
+                supabase.from('biblioteca_categorias').select('*').order('ordem', { ascending: true }).order('nome', { ascending: true }),
+                supabase.from('biblioteca_itens').select('*').order('created_at', { ascending: false })
+            ]);
+
+            if (resCats.error) throw resCats.error;
+            currentBibCategorias = resCats.data || [];
+            currentBibItens = resItens.data || [];
+
+            renderBibCategoriasAdmin();
+            popularSelectFiltroBibAdmin();
+            renderBibItensAdmin();
+        } catch (err) {
+            console.error('Erro ao carregar biblioteca no Admin:', err);
+            adminBibCatsTbody.innerHTML = `<tr><td colspan="5" style="padding: 18px; text-align: center; color: #dc2626;">Erro ao carregar Biblioteca (verifique se executou setup_biblioteca.sql): ${escapeHtml(err.message)}</td></tr>`;
+        }
+    };
+
+    function renderBibCategoriasAdmin() {
+        if (!adminBibCatsTbody) return;
+        if (currentBibCategorias.length === 0) {
+            adminBibCatsTbody.innerHTML = '<tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--text-secondary);">Nenhuma categoria criada. Crie a primeira acima.</td></tr>';
+            return;
+        }
+        adminBibCatsTbody.innerHTML = currentBibCategorias.map(c => `
+            <tr style="border-bottom: 1px solid var(--border-color);">
+                <td style="padding: 10px; text-align: center; font-weight: 700;">${c.ordem ?? 0}</td>
+                <td style="padding: 10px; text-align: center; font-size: 1.2rem;">${escapeHtml(c.icone || '📁')}</td>
+                <td style="padding: 10px; font-weight: 700; color: var(--text-primary);">${escapeHtml(c.nome)}</td>
+                <td style="padding: 10px; text-align: center;">
+                    <button type="button" onclick="window.toggleBibCategoria(${c.id}, ${!c.ativo})" style="border: none; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; background: ${c.ativo !== false ? '#dcfce7' : '#f1f5f9'}; color: ${c.ativo !== false ? '#166534' : '#64748b'};">
+                        ${c.ativo !== false ? '✅ Ativa' : '⏸️ Inativa'}
+                    </button>
+                </td>
+                <td style="padding: 10px; text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center;">
+                        <button type="button" class="btn-secondary" onclick="window.editarBibCategoria(${c.id})" style="padding: 4px 8px; font-size: 0.8rem;" title="Editar">✏️</button>
+                        <button type="button" class="btn-secondary" onclick="window.eliminarBibCategoria(${c.id})" style="padding: 4px 8px; font-size: 0.8rem; color: #dc2626; border-color: #fecaca; background: #fef2f2;" title="Eliminar">🗑️</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function popularSelectFiltroBibAdmin() {
+        if (!adminBibFilterCat) return;
+        const valAtual = adminBibFilterCat.value || 'todas';
+        adminBibFilterCat.innerHTML = '<option value="todas">Todas as Categorias</option>' +
+            currentBibCategorias.map(c => `<option value="${c.id}">${escapeHtml(c.icone || '📁')} ${escapeHtml(c.nome)}</option>`).join('');
+        adminBibFilterCat.value = valAtual;
+    }
+
+    function renderBibItensAdmin() {
+        if (!adminBibItensTbody) return;
+        const catFilter = adminBibFilterCat?.value || 'todas';
+        const searchFilter = (adminBibFilterSearch?.value || '').toLowerCase().trim();
+
+        const catMap = {};
+        currentBibCategorias.forEach(c => { catMap[c.id] = c; });
+
+        const filtrados = currentBibItens.filter(item => {
+            if (catFilter !== 'todas' && String(item.categoria_id) !== String(catFilter)) return false;
+            if (searchFilter) {
+                const hay = `${item.titulo || ''} ${item.descricao || ''} ${item.autor_nome || ''}`.toLowerCase();
+                if (!hay.includes(searchFilter)) return false;
+            }
+            return true;
+        });
+
+        if (filtrados.length === 0) {
+            adminBibItensTbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-secondary);">Nenhum material encontrado na Biblioteca.</td></tr>';
+            return;
+        }
+
+        const tipoBadge = (tipo) => {
+            if (tipo === 'pdf') return '<span style="background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">📕 PDF</span>';
+            if (tipo === 'doc') return '<span style="background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">📘 DOC</span>';
+            if (tipo === 'video_link' || tipo === 'video_file') return '<span style="background: #f3e8ff; color: #7e22ce; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">🎬 Vídeo</span>';
+            return '<span style="background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">📎 Ficheiro</span>';
+        };
+
+        adminBibItensTbody.innerHTML = filtrados.map(item => {
+            const cat = catMap[item.categoria_id];
+            const catLabel = cat ? `${escapeHtml(cat.icone || '📁')} ${escapeHtml(cat.nome)}` : '<span style="color:#94a3b8;">Sem categoria</span>';
+            const dataStr = item.created_at ? new Date(item.created_at).toLocaleDateString('pt-PT') : '-';
+            return `
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 10px;">
+                        <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(item.titulo)}</div>
+                        ${item.descricao ? `<div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(item.descricao)}</div>` : ''}
+                    </td>
+                    <td style="padding: 10px; font-weight: 600;">${catLabel}</td>
+                    <td style="padding: 10px; text-align: center;">${tipoBadge(item.tipo)}</td>
+                    <td style="padding: 10px; font-weight: 600;">👤 ${escapeHtml(item.autor_nome || 'Treinador')}</td>
+                    <td style="padding: 10px; font-size: 0.82rem; color: var(--text-secondary);">${dataStr}</td>
+                    <td style="padding: 10px; text-align: center;">
+                        <div style="display: flex; gap: 6px; justify-content: center;">
+                            <a href="${escapeHtml(item.ficheiro_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; text-decoration: none;" title="Abrir">🔗</a>
+                            <button type="button" class="btn-secondary" onclick="window.eliminarBibItemAdmin(${item.id})" style="padding: 4px 8px; font-size: 0.8rem; color: #dc2626; border-color: #fecaca; background: #fef2f2;" title="Eliminar">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    if (adminBibFilterCat) adminBibFilterCat.addEventListener('change', renderBibItensAdmin);
+    if (adminBibFilterSearch) adminBibFilterSearch.addEventListener('input', renderBibItensAdmin);
+
+    window.resetFormBibCategoria = function() {
+        const idEl = document.getElementById('bib-cat-id');
+        const icEl = document.getElementById('bib-cat-icone');
+        const nmEl = document.getElementById('bib-cat-nome');
+        const ordEl = document.getElementById('bib-cat-ordem');
+        const btnSave = document.getElementById('btn-save-bib-cat');
+        const btnCancel = document.getElementById('btn-cancel-bib-cat');
+        if (idEl) idEl.value = '';
+        if (icEl) icEl.value = '📁';
+        if (nmEl) nmEl.value = '';
+        if (ordEl) ordEl.value = String((currentBibCategorias.length || 0) + 1);
+        if (btnSave) btnSave.textContent = '➕ Guardar Categoria';
+        if (btnCancel) btnCancel.classList.add('hidden');
+    };
+
+    window.editarBibCategoria = function(id) {
+        const cat = currentBibCategorias.find(c => c.id === id);
+        if (!cat) return;
+        document.getElementById('bib-cat-id').value = cat.id;
+        document.getElementById('bib-cat-icone').value = cat.icone || '📁';
+        document.getElementById('bib-cat-nome').value = cat.nome || '';
+        document.getElementById('bib-cat-ordem').value = cat.ordem ?? 0;
+        document.getElementById('btn-save-bib-cat').textContent = '💾 Atualizar Categoria';
+        document.getElementById('btn-cancel-bib-cat').classList.remove('hidden');
+    };
+
+    window.toggleBibCategoria = async function(id, novoEstado) {
+        try {
+            const { error } = await supabase.from('biblioteca_categorias').update({ ativo: novoEstado }).eq('id', id);
+            if (error) throw error;
+            await loadBibliotecaAdmin();
+        } catch (err) {
+            alert('Erro ao atualizar categoria: ' + err.message);
+        }
+    };
+
+    window.eliminarBibCategoria = async function(id) {
+        const cat = currentBibCategorias.find(c => c.id === id);
+        if (!confirm(`Eliminar a categoria "${cat?.nome || ''}"? Os documentos associados ficarão sem categoria.`)) return;
+        try {
+            const { error } = await supabase.from('biblioteca_categorias').delete().eq('id', id);
+            if (error) throw error;
+            await loadBibliotecaAdmin();
+        } catch (err) {
+            alert('Erro ao eliminar categoria: ' + err.message);
+        }
+    };
+
+    window.eliminarBibItemAdmin = async function(id) {
+        if (!confirm('Tem a certeza que deseja eliminar este material da Biblioteca?')) return;
+        try {
+            const item = currentBibItens.find(i => i.id === id);
+            if (item && item.ficheiro_url && item.ficheiro_url.includes('/storage/v1/object/public/biblioteca/')) {
+                const pathPart = item.ficheiro_url.split('/storage/v1/object/public/biblioteca/')[1];
+                if (pathPart) await supabase.storage.from('biblioteca').remove([decodeURIComponent(pathPart)]);
+            }
+            const { error } = await supabase.from('biblioteca_itens').delete().eq('id', id);
+            if (error) throw error;
+            await loadBibliotecaAdmin();
+        } catch (err) {
+            alert('Erro ao eliminar item: ' + err.message);
+        }
+    };
+
+    if (formBibCategoria) {
+        formBibCategoria.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('bib-cat-id')?.value;
+            const icone = (document.getElementById('bib-cat-icone')?.value || '📁').trim();
+            const nome = (document.getElementById('bib-cat-nome')?.value || '').trim();
+            const ordem = parseInt(document.getElementById('bib-cat-ordem')?.value || '0', 10) || 0;
+            if (!nome) return;
+
+            const btn = document.getElementById('btn-save-bib-cat');
+            if (btn) btn.disabled = true;
+            try {
+                if (id) {
+                    const { error } = await supabase.from('biblioteca_categorias').update({ nome, icone, ordem }).eq('id', Number(id));
+                    if (error) throw error;
+                } else {
+                    const { error } = await supabase.from('biblioteca_categorias').insert([{ nome, icone, ordem, ativo: true }]);
+                    if (error) throw error;
+                }
+                window.resetFormBibCategoria();
+                await loadBibliotecaAdmin();
+            } catch (err) {
+                alert('Erro ao guardar categoria: ' + err.message);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        });
+    }
+
     // Iniciar carregamento das tabs quando ativadas
     const tabButtons = document.querySelectorAll('.tab-btn');
     tabButtons.forEach(btn => {
@@ -12109,6 +12327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (target === 'tab-competicoes') loadCompeticoesAdmin();
             if (target === 'tab-patrocinadores') loadPatrocinadores();
             if (target === 'tab-publicidade') loadPublicidadeAdmin();
+            if (target === 'tab-biblioteca') loadBibliotecaAdmin();
             if (target === 'tab-config') loadConfiguracoes();
             if (target === 'tab-equipamentos') loadEquipamentos();
             if (target === 'tab-desportiva') loadDesportiva();
