@@ -9740,8 +9740,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         // Ordenar por ordem ascendente
-        filtradas.sort((a, b) => (Number(a.ordem) || 99) - (Number(b.ordem) || 99));
-
         if (filtradas.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6" style="padding: 25px; text-align: center; color: var(--text-secondary);">Nenhuma competição encontrada com os filtros selecionados.</td></tr>';
             return;
@@ -12295,6 +12293,139 @@ document.addEventListener('DOMContentLoaded', async () => {
                 alert('Erro ao guardar categoria: ' + err.message);
             } finally {
                 if (btn) btn.disabled = false;
+            }
+        });
+    }
+
+    // Iniciar carregamento das tabs quando ativadas
+    let adminBibModoAtual = 'ficheiro';
+    const modalAdminBibAdicionar = document.getElementById('modal-admin-bib-adicionar');
+    const formAdminBibAdicionar = document.getElementById('form-admin-bib-adicionar');
+
+    window.setAdminBibModo = function(modo) {
+        adminBibModoAtual = modo === 'link' ? 'link' : 'ficheiro';
+        const btnF = document.getElementById('btn-admin-bib-modo-ficheiro');
+        const btnL = document.getElementById('btn-admin-bib-modo-link');
+        const boxF = document.getElementById('admin-bib-box-ficheiro');
+        const boxL = document.getElementById('admin-bib-box-link');
+        if (adminBibModoAtual === 'ficheiro') {
+            if (btnF) { btnF.style.border = '1.5px solid #7e22ce'; btnF.style.background = '#faf5ff'; btnF.style.color = '#7e22ce'; }
+            if (btnL) { btnL.style.border = '1px solid #cbd5e1'; btnL.style.background = '#fff'; btnL.style.color = '#475569'; }
+            if (boxF) boxF.style.display = 'block';
+            if (boxL) boxL.style.display = 'none';
+        } else {
+            if (btnL) { btnL.style.border = '1.5px solid #7e22ce'; btnL.style.background = '#faf5ff'; btnL.style.color = '#7e22ce'; }
+            if (btnF) { btnF.style.border = '1px solid #cbd5e1'; btnF.style.background = '#fff'; btnF.style.color = '#475569'; }
+            if (boxL) boxL.style.display = 'block';
+            if (boxF) boxF.style.display = 'none';
+        }
+    };
+
+    window.openModalAdminBibAdicionar = function() {
+        if (!modalAdminBibAdicionar) return;
+        const selCat = document.getElementById('admin-bib-add-cat');
+        if (selCat) {
+            const ativas = currentBibCategorias.filter(c => c.ativo !== false);
+            if (ativas.length === 0) {
+                selCat.innerHTML = '<option value="" disabled selected>Crie primeiro uma categoria ativa</option>';
+            } else {
+                selCat.innerHTML = '<option value="" disabled selected>Selecionar Categoria...</option>' +
+                    ativas.map(c => `<option value="${c.id}">${escapeHtml(c.icone || '📁')} ${escapeHtml(c.nome)}</option>`).join('');
+            }
+        }
+        if (formAdminBibAdicionar) formAdminBibAdicionar.reset();
+        window.setAdminBibModo('ficheiro');
+        const stEl = document.getElementById('admin-bib-add-status');
+        if (stEl) stEl.classList.add('hidden');
+        modalAdminBibAdicionar.classList.remove('hidden');
+    };
+
+    window.closeModalAdminBibAdicionar = function() {
+        if (modalAdminBibAdicionar) modalAdminBibAdicionar.classList.add('hidden');
+    };
+
+    if (formAdminBibAdicionar) {
+        formAdminBibAdicionar.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const catId = document.getElementById('admin-bib-add-cat')?.value;
+            const titulo = (document.getElementById('admin-bib-add-titulo')?.value || '').trim();
+            const descricao = (document.getElementById('admin-bib-add-desc')?.value || '').trim();
+            const stEl = document.getElementById('admin-bib-add-status');
+            const btn = document.getElementById('btn-admin-bib-guardar');
+            if (!catId || !titulo) {
+                alert('Selecione uma categoria e preencha o título.');
+                return;
+            }
+
+            const showSt = (txt, isErr = false) => {
+                if (!stEl) return;
+                stEl.textContent = txt;
+                stEl.classList.remove('hidden');
+                stEl.style.background = isErr ? '#fef2f2' : '#f0fdf4';
+                stEl.style.color = isErr ? '#b91c1c' : '#166534';
+            };
+
+            if (btn) { btn.disabled = true; btn.textContent = 'A publicar...'; }
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                const autorNome = (adminNameSpan?.textContent || '').trim() || user?.email || 'Admin BCV';
+                const autorId = user?.id || null;
+
+                let ficheiroUrl = '';
+                let ficheiroNome = null;
+                let tamanhoBytes = 0;
+                let tipoFinal = 'outro';
+
+                if (adminBibModoAtual === 'link') {
+                    const linkVal = (document.getElementById('admin-bib-add-link')?.value || '').trim();
+                    if (!linkVal) throw new Error('Insira o link do vídeo.');
+                    ficheiroUrl = linkVal;
+                    tipoFinal = 'video_link';
+                } else {
+                    const file = document.getElementById('admin-bib-add-ficheiro')?.files?.[0];
+                    if (!file) throw new Error('Selecione um ficheiro.');
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (ext === 'pdf') tipoFinal = 'pdf';
+                    else if (['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'odt'].includes(ext)) tipoFinal = 'doc';
+                    else if (['mp4', 'mov', 'webm', 'm4v', 'avi'].includes(ext)) tipoFinal = 'video_file';
+                    else tipoFinal = 'outro';
+
+                    showSt('⏳ A enviar ficheiro...');
+                    const safeName = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+                    const storagePath = `itens/${Date.now()}_${safeName}`;
+
+                    const { error: upErr } = await supabase.storage.from('biblioteca').upload(storagePath, file, {
+                        cacheControl: '3600',
+                        upsert: false
+                    });
+                    if (upErr) throw upErr;
+
+                    const { data: pubData } = supabase.storage.from('biblioteca').getPublicUrl(storagePath);
+                    ficheiroUrl = pubData.publicUrl;
+                    ficheiroNome = file.name;
+                    tamanhoBytes = file.size || 0;
+                }
+
+                const { error: insErr } = await supabase.from('biblioteca_itens').insert([{
+                    categoria_id: Number(catId),
+                    titulo,
+                    descricao,
+                    tipo: tipoFinal,
+                    ficheiro_url: ficheiroUrl,
+                    ficheiro_nome: ficheiroNome,
+                    tamanho_bytes: tamanhoBytes,
+                    autor_id: autorId,
+                    autor_nome: autorNome
+                }]);
+                if (insErr) throw insErr;
+
+                window.closeModalAdminBibAdicionar();
+                await loadBibliotecaAdmin();
+            } catch (err) {
+                console.error('Erro ao publicar na Biblioteca (Admin):', err);
+                showSt('❌ ' + (err.message || 'Erro ao publicar'), true);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '💾 Publicar na Biblioteca'; }
             }
         });
     }

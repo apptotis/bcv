@@ -3592,15 +3592,16 @@
                         </div>
                     </div>
 
-                    <!-- Painel 2: Conteúdos Inseridos pelos Treinadores -->
+                    <!-- Painel 2: Conteúdos da Biblioteca -->
                     <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm);">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-                            <h3 style="margin: 0; font-size: 1.05rem; color: var(--text-primary);">📄 Materiais Publicados pelos Treinadores</h3>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <h3 style="margin: 0; font-size: 1.05rem; color: var(--text-primary);">📄 Materiais da Biblioteca</h3>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                                 <select id="admin-bib-filter-cat" class="admin-input" style="margin: 0; min-width: 170px;">
                                     <option value="todas">Todas as Categorias</option>
                                 </select>
                                 <input type="text" id="admin-bib-filter-search" class="admin-input" placeholder="🔍 Pesquisar título/autor..." style="margin: 0; min-width: 200px;">
+                                <button type="button" onclick="window.openModalAdminBibAdicionar()" class="btn-primary" style="padding: 9px 15px; white-space: nowrap;">➕ Adicionar Material</button>
                             </div>
                         </div>
 
@@ -3623,12 +3624,56 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- MODAL: ADICIONAR MATERIAL À BIBLIOTECA (ADMIN) -->
+                <div id="modal-admin-bib-adicionar" class="hidden" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;">
+                    <div style="background: #ffffff; width: 92%; max-width: 520px; padding: 24px; border-radius: 12px; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); max-height: 92vh; overflow-y: auto;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <h3 style="margin: 0; color: var(--accent-primary);">📚 Adicionar Material à Biblioteca</h3>
+                            <button type="button" onclick="window.closeModalAdminBibAdicionar()" style="background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text-secondary);">✕</button>
+                        </div>
+                        <form id="form-admin-bib-adicionar" style="display: flex; flex-direction: column; gap: 12px;">
+                            <div>
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Categoria *</label>
+                                <select id="admin-bib-add-cat" required class="admin-input" style="margin: 0; width: 100%;"></select>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Título *</label>
+                                <input type="text" id="admin-bib-add-titulo" required class="admin-input" placeholder="Ex: Manual Técnico de Formação" style="margin: 0; width: 100%;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Pequena Descrição</label>
+                                <textarea id="admin-bib-add-desc" class="admin-input" rows="3" placeholder="Objetivo ou notas sobre o documento/vídeo..." style="margin: 0; width: 100%; resize: vertical;"></textarea>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">Tipo de Conteúdo *</label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                    <button type="button" id="btn-admin-bib-modo-ficheiro" onclick="window.setAdminBibModo('ficheiro')" style="padding: 9px; border-radius: 8px; border: 1.5px solid #7e22ce; background: #faf5ff; color: #7e22ce; font-weight: 700; cursor: pointer;">📎 Ficheiro (PDF/DOC/Vídeo)</button>
+                                    <button type="button" id="btn-admin-bib-modo-link" onclick="window.setAdminBibModo('link')" style="padding: 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 700; cursor: pointer;">🔗 Link de Vídeo (YouTube...)</button>
+                                </div>
+                            </div>
+                            <div id="admin-bib-box-ficheiro">
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Selecionar Ficheiro *</label>
+                                <input type="file" id="admin-bib-add-ficheiro" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.mp4,.mov,.webm,.png,.jpg,.jpeg" class="admin-input" style="margin: 0; width: 100%; padding: 8px;">
+                            </div>
+                            <div id="admin-bib-box-link" style="display: none;">
+                                <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Link do Vídeo (YouTube, Vimeo ou Drive) *</label>
+                                <input type="url" id="admin-bib-add-link" class="admin-input" placeholder="https://www.youtube.com/watch?v=..." style="margin: 0; width: 100%;">
+                            </div>
+                            <div id="admin-bib-add-status" class="hidden" style="font-size: 0.84rem; font-weight: 600; padding: 8px 10px; border-radius: 8px;"></div>
+                            <div style="display: flex; gap: 10px; margin-top: 6px;">
+                                <button type="submit" id="btn-admin-bib-guardar" class="btn-primary" style="flex: 1;">💾 Publicar na Biblioteca</button>
+                                <button type="button" onclick="window.closeModalAdminBibAdicionar()" class="btn-secondary" style="flex: 1;">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </main>
         </div>
     </div>
 
     <!-- Scripts -->
     <script src="js/config.js"></script>
-    <script src="js/admin.js?v=20261205_0050"></script>
+    <script src="js/admin.js?v=20261205_0055"></script>
 </body>
 </html>
