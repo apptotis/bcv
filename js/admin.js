@@ -5301,6 +5301,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!confirm("Tem a certeza que deseja eliminar este resultado?")) return;
         const jogoAlvo = (currentResultadosGames || []).find(g => String(g.id) === String(id));
         const { error } = await supabase.from('resultados_bcv').delete().eq('id', id);
+        if (error) alert("Erro ao eliminar: " + error.message);
+        else loadResultados();
         if (error) {
             alert("Erro ao eliminar: " + error.message);
         } else {
@@ -9740,6 +9742,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const matchNome = (c.nome || '').toLowerCase().includes(termoBusca);
                 const matchSigla = (c.sigla || '').toLowerCase().includes(termoBusca);
                 const matchEscalao = (c.escalao || '').toLowerCase().includes(termoBusca);
+                const matchEquipa = (c.equipa_label || '').toLowerCase().includes(termoBusca);
+                if (!matchNome && !matchSigla && !matchEscalao && !matchEquipa) return false;
+            }
+            return true;
+        });
+
+        // Ordenar por ordem ascendente
+        if (filtradas.length === 0) {
                 const matchEquipa = (c.equipa_label || '').toLowerCase().includes(termoBusca);
                 if (!matchNome && !matchSigla && !matchEscalao && !matchEquipa) return false;
             }

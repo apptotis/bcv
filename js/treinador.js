@@ -2002,17 +2002,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.setBibModo('ficheiro');
         const stEl = document.getElementById('bib-add-status');
         if (stEl) stEl.style.display = 'none';
-        modalBibAdicionar.classList.add('is-open');
+        modalBibAdicionar.classList.add('active');
     };
 
     window.closeModalBibAdicionar = function() {
-        if (modalBibAdicionar) modalBibAdicionar.classList.remove('is-open');
+        if (modalBibAdicionar) modalBibAdicionar.classList.remove('active');
     };
 
     window.closeModalBibPreview = function() {
         const body = document.getElementById('bib-preview-body');
         if (body) body.innerHTML = '';
-        if (modalBibPreview) modalBibPreview.classList.remove('is-open');
+        if (modalBibPreview) modalBibPreview.classList.remove('active');
     };
 
     function extrairEmbedVideoBib(url) {
@@ -2062,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     `;
                 }
             }
-            if (modalBibPreview) modalBibPreview.classList.add('is-open');
+            if (modalBibPreview) modalBibPreview.classList.add('active');
         } else {
             window.open(item.ficheiro_url, '_blank', 'noopener,noreferrer');
         }
