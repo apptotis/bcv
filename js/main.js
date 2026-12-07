@@ -59,6 +59,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const dropdownAgendaToggle = document.getElementById('dropdown-agenda-toggle');
+    const dropdownAgendaMenu = document.getElementById('dropdown-agenda-menu');
+    if (dropdownAgendaToggle && dropdownAgendaMenu) {
+        dropdownAgendaToggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropdownAgendaToggle.classList.toggle('is-active');
+            dropdownAgendaMenu.classList.toggle('is-open');
+        });
+    }
+
     const dropdownResultadosToggle = document.getElementById('dropdown-resultados-toggle');
     const dropdownResultadosMenu = document.getElementById('dropdown-resultados-menu');
     if (dropdownResultadosToggle && dropdownResultadosMenu) {
