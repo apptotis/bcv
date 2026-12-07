@@ -247,11 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
         if (icCfg && !termoBuscaAtual) {
             if (kpisGrid) kpisGrid.style.display = 'none';
-            listContainer.innerHTML = `
-                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 6px; box-shadow: var(--shadow-sm); overflow: hidden;">
-                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4"></ic-matches>
-                </div>
-            `;
+            listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
             return;
         }
         if (kpisGrid) kpisGrid.style.display = 'grid';
