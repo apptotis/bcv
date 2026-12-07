@@ -220,9 +220,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         comps.forEach(comp => {
             const icCfg = obterConfigInforcentro(comp);
             if (icCfg) {
-                const icEl = document.createElement('div');
-                icEl.style.marginBottom = '24px';
-                icEl.innerHTML = `<ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-standings>`;
+                const icEl = document.createElement('ic-standings');
+                icEl.setAttribute('token', icCfg.token);
+                icEl.setAttribute('stage', icCfg.stage);
+                icEl.setAttribute('theme', 'light');
+                icEl.setAttribute('accent', '#bf21d4');
+                icEl.style.display = 'block';
+                icEl.style.width = '100%';
                 container.appendChild(icEl);
                 return;
             }
