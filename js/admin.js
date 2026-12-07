@@ -9750,14 +9750,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Ordenar por ordem ascendente
         if (filtradas.length === 0) {
-                const matchEquipa = (c.equipa_label || '').toLowerCase().includes(termoBusca);
-                if (!matchNome && !matchSigla && !matchEscalao && !matchEquipa) return false;
-            }
-            return true;
-        });
-
-        // Ordenar por ordem ascendente
-        if (filtradas.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6" style="padding: 25px; text-align: center; color: var(--text-secondary);">Nenhuma competição encontrada com os filtros selecionados.</td></tr>';
             return;
         }
@@ -9848,6 +9840,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('comp-tipo').value = comp.tipo || 'distrital';
         document.getElementById('comp-detalhe').value = comp.detalhe || '';
         document.getElementById('comp-url-fpb').value = comp.url_fpb || '';
+        if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = comp.inforcentro_stage || '';
+        if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = comp.inforcentro_token || '';
         document.getElementById('comp-ativo').value = comp.ativo !== false ? 'sim' : 'nao';
         document.getElementById('comp-ordem').value = comp.ordem || 1;
 
@@ -9885,6 +9879,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const tipo = document.getElementById('comp-tipo').value;
             const detalhe = document.getElementById('comp-detalhe').value.trim();
             const url_fpb = document.getElementById('comp-url-fpb').value.trim();
+            const inforcentro_stage = (document.getElementById('comp-inforcentro-stage')?.value || '').trim();
+            const inforcentro_token = (document.getElementById('comp-inforcentro-token')?.value || '').trim();
             const ativo = document.getElementById('comp-ativo').value === 'sim';
             const ordem = parseInt(document.getElementById('comp-ordem').value, 10) || 1;
 
@@ -9898,7 +9894,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (idx !== -1) {
                     currentCompeticoes[idx] = {
                         ...currentCompeticoes[idx],
-                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, ativo, ordem
+                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, ativo, ordem
                     };
                 }
             } else {
@@ -9906,7 +9902,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const novoId = 'comp_' + Date.now();
                 currentCompeticoes.push({
                     id: novoId,
-                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, ativo, ordem
+                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, ativo, ordem
                 });
             }
 
@@ -9930,6 +9926,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('competicao-id').value = '';
             if (formCompeticao) formCompeticao.reset();
             if (document.getElementById('comp-url-fpb')) document.getElementById('comp-url-fpb').value = '';
+            if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = '';
+            if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = '';
             document.getElementById('comp-ativo').value = 'sim';
             document.getElementById('comp-ordem').value = currentCompeticoes.length + 1;
             document.getElementById('modal-competicao-container').classList.remove('hidden');

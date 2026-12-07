@@ -228,11 +228,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             const compFase = comp.fase || '';
             const urlFPB = comp.url_fpb || 'https://www.fpb.pt/competicoes/';
 
-            // Apurar tabela de classificação
-            const equipasTabela = apurarTabelaClassificacao(comp, todosResultados, todosAgenda);
-
+            const icCfg = obterConfigInforcentro(comp);
             let tabelaHtml = '';
-            if (equipasTabela && equipasTabela.length > 0) {
+            if (icCfg) {
+                tabelaHtml = `
+                    <div class="comp-classificacao-container" style="margin-top: 8px;">
+                        <ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#7e22ce"></ic-standings>
+                    </div>
+                `;
+            } else {
+                // Apurar tabela de classificação
+                const equipasTabela = apurarTabelaClassificacao(comp, todosResultados, todosAgenda);
+
+                if (equipasTabela && equipasTabela.length > 0) {
                 tabelaHtml = `
                     <div class="comp-classificacao-container" style="margin-top: 8px;">
                         <div class="comp-classificacao-header" style="margin-bottom: 8px;">
@@ -300,6 +308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <p style="margin: 4px 0 0 0; font-size: 0.8rem;">Consulte o link federativo abaixo para mais detalhes da prova.</p>
                     </div>
                 `;
+                }
             }
 
             card.innerHTML = `
@@ -324,6 +333,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             container.appendChild(card);
         });
+    }
+
+    function obterConfigInforcentro(comp) {
+        if (!comp) return null;
+        if (comp.inforcentro_stage && String(comp.inforcentro_stage).trim()) {
+            return {
+                stage: String(comp.inforcentro_stage).trim(),
+                token: String(comp.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim()
+            };
+        }
+        const id = (comp.id || '').toLowerCase();
+        const sigla = (comp.sigla || '').toLowerCase();
+        const nome = (comp.nome || '').toLowerCase();
+        if (id === 'cn2' || sigla === 'cn2' || /cn2|2\.?ª\s*div/i.test(nome)) {
+            return {
+                stage: 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450',
+                token: 'ic_pub_222312279fd1584c95cf361a'
+            };
+        }
+        return null;
     }
 
     function verificarMatchEscalaoComp(comp, filtro) {

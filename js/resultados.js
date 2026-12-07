@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     let todosResultados = [];
+    let todasCompeticoes = [];
     let filtroEscalaoAtual = 'todos';
     let termoBuscaAtual = '';
 
@@ -103,6 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ]);
 
             const rawResultados = resResultados?.data || [];
+            todasCompeticoes = resConfig?.data?.dados || [];
             let listaResultados = [];
 
             const mesmoEscalaoItem = (a, b) => {
@@ -205,9 +207,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    function obterInforcentroParaFiltro(filtro) {
+        if (!filtro || filtro === 'todos') return null;
+        const f = filtro.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const comp = (todasCompeticoes || []).find(c => {
+            if (!c.inforcentro_stage) return false;
+            const cEsc = `${c.escalao || ''} ${c.sexo || ''} ${c.sigla || ''} ${c.nome || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if ((f.includes('sen') || f.includes('cn2')) && (cEsc.includes('sen') || cEsc.includes('cn2') || cEsc.includes('2div'))) return true;
+            if (f.includes('18') && cEsc.includes('18')) return true;
+            if (f.includes('16') && cEsc.includes('16')) return true;
+            if (f.includes('14') && f.includes('mas') && cEsc.includes('14') && !cEsc.includes('fem')) return true;
+            if (f.includes('14') && f.includes('fem') && cEsc.includes('14') && cEsc.includes('fem')) return true;
+            return false;
+        });
+        if (comp && comp.inforcentro_stage) {
+            return {
+                nome: comp.nome || 'Competição Oficial',
+                stage: String(comp.inforcentro_stage).trim(),
+                token: String(comp.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim()
+            };
+        }
+        if (f.includes('sen') || f.includes('cn2')) {
+            return {
+                nome: 'Campeonato Nacional da 2.ª Divisão Masculina (CN2)',
+                stage: 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450',
+                token: 'ic_pub_222312279fd1584c95cf361a'
+            };
+        }
+        return null;
+    }
+
     function aplicarFiltros() {
         const listContainer = document.getElementById('resultados-page-list');
+        const kpisGrid = document.getElementById('results-kpis-grid');
         if (!listContainer) return;
+
+        const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
+        if (icCfg && !termoBuscaAtual) {
+            if (kpisGrid) kpisGrid.style.display = 'none';
+            listContainer.innerHTML = `
+                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm);">
+                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#7e22ce"></ic-matches>
+                </div>
+            `;
+            return;
+        }
+        if (kpisGrid) kpisGrid.style.display = 'grid';
 
         let filtrados = todosResultados.filter(r => r.publicado !== false);
 
