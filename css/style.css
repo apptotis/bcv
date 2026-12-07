@@ -2340,6 +2340,26 @@ img {
     #equipas-page-subtitle {
         display: none !important;
     }
+    /* Garantir largura máxima limpa e sem cortes para widgets Inforcentro em mobile */
+    .portal-container,
+    .portal-main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+    .container.section:has(ic-standings),
+    .container.section:has(ic-matches) {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+    ic-standings,
+    ic-matches {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
 }
 
 .mobile-ad-card {
