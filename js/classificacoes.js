@@ -218,6 +218,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         container.innerHTML = '';
 
         comps.forEach(comp => {
+            const icCfg = obterConfigInforcentro(comp);
+            if (icCfg) {
+                const icEl = document.createElement('div');
+                icEl.style.marginBottom = '24px';
+                icEl.innerHTML = `<ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-standings>`;
+                container.appendChild(icEl);
+                return;
+            }
+
             const card = document.createElement('div');
             card.className = `competicao-card ${comp.tipo === 'nacional' ? 'nacional' : ''}`;
             card.style.marginBottom = '24px';
@@ -228,19 +237,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const compFase = comp.fase || '';
             const urlFPB = comp.url_fpb || 'https://www.fpb.pt/competicoes/';
 
-            const icCfg = obterConfigInforcentro(comp);
             let tabelaHtml = '';
-            if (icCfg) {
-                tabelaHtml = `
-                    <div class="comp-classificacao-container" style="margin-top: 8px;">
-                        <ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#bf21d4"></ic-standings>
-                    </div>
-                `;
-            } else {
-                // Apurar tabela de classificação
-                const equipasTabela = apurarTabelaClassificacao(comp, todosResultados, todosAgenda);
+            // Apurar tabela de classificação
+            const equipasTabela = apurarTabelaClassificacao(comp, todosResultados, todosAgenda);
 
-                if (equipasTabela && equipasTabela.length > 0) {
+            if (equipasTabela && equipasTabela.length > 0) {
                 tabelaHtml = `
                     <div class="comp-classificacao-container" style="margin-top: 8px;">
                         <div class="comp-classificacao-header" style="margin-bottom: 8px;">
@@ -308,7 +309,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <p style="margin: 4px 0 0 0; font-size: 0.8rem;">Consulte o link federativo abaixo para mais detalhes da prova.</p>
                     </div>
                 `;
-                }
             }
 
             card.innerHTML = `
