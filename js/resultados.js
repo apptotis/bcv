@@ -248,8 +248,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (icCfg && !termoBuscaAtual) {
             if (kpisGrid) kpisGrid.style.display = 'none';
             listContainer.innerHTML = `
-                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm);">
-                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#7e22ce"></ic-matches>
+                <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 6px; box-shadow: var(--shadow-sm); overflow: hidden;">
+                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4"></ic-matches>
                 </div>
             `;
             return;

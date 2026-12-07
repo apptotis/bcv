@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (icCfg) {
                 tabelaHtml = `
                     <div class="comp-classificacao-container" style="margin-top: 8px;">
-                        <ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#7e22ce"></ic-standings>
+                        <ic-standings token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#bf21d4"></ic-standings>
                     </div>
                 `;
             } else {
