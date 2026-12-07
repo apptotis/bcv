@@ -9842,6 +9842,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('comp-url-fpb').value = comp.url_fpb || '';
         if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = comp.inforcentro_stage || '';
         if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = comp.inforcentro_token || '';
+        if (document.getElementById('comp-inforcentro-team')) document.getElementById('comp-inforcentro-team').value = comp.inforcentro_team || 'BC Valença';
         document.getElementById('comp-ativo').value = comp.ativo !== false ? 'sim' : 'nao';
         document.getElementById('comp-ordem').value = comp.ordem || 1;
 
@@ -9881,6 +9882,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const url_fpb = document.getElementById('comp-url-fpb').value.trim();
             const inforcentro_stage = (document.getElementById('comp-inforcentro-stage')?.value || '').trim();
             const inforcentro_token = (document.getElementById('comp-inforcentro-token')?.value || '').trim();
+            const inforcentro_team = (document.getElementById('comp-inforcentro-team')?.value || 'BC Valença').trim();
             const ativo = document.getElementById('comp-ativo').value === 'sim';
             const ordem = parseInt(document.getElementById('comp-ordem').value, 10) || 1;
 
@@ -9894,7 +9896,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (idx !== -1) {
                     currentCompeticoes[idx] = {
                         ...currentCompeticoes[idx],
-                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, ativo, ordem
+                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, ativo, ordem
                     };
                 }
             } else {
@@ -9902,7 +9904,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const novoId = 'comp_' + Date.now();
                 currentCompeticoes.push({
                     id: novoId,
-                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, ativo, ordem
+                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, ativo, ordem
                 });
             }
 
@@ -9928,6 +9930,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (document.getElementById('comp-url-fpb')) document.getElementById('comp-url-fpb').value = '';
             if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = '';
             if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = '';
+            if (document.getElementById('comp-inforcentro-team')) document.getElementById('comp-inforcentro-team').value = 'BC Valença';
             document.getElementById('comp-ativo').value = 'sim';
             document.getElementById('comp-ordem').value = currentCompeticoes.length + 1;
             document.getElementById('modal-competicao-container').classList.remove('hidden');

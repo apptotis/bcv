@@ -224,14 +224,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             return {
                 nome: comp.nome || 'Competição Oficial',
                 stage: String(comp.inforcentro_stage).trim(),
-                token: String(comp.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim()
+                token: String(comp.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim(),
+                team: String(comp.inforcentro_team || 'BC Valença').trim()
             };
         }
         if (f.includes('sen') || f.includes('cn2')) {
             return {
                 nome: 'Campeonato Nacional da 2.ª Divisão Masculina (CN2)',
                 stage: 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450',
-                token: 'ic_pub_222312279fd1584c95cf361a'
+                token: 'ic_pub_222312279fd1584c95cf361a',
+                team: 'BC Valença'
             };
         }
         return null;
@@ -247,7 +249,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (kpisGrid) kpisGrid.style.display = 'none';
             listContainer.innerHTML = `
                 <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm);">
-                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" theme="light" accent="#7e22ce"></ic-matches>
+                    <ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#7e22ce"></ic-matches>
                 </div>
             `;
             return;
