@@ -47,6 +47,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar listeners de UI
     inicializarFiltrosUI();
 
+    // Render imediato do widget Inforcentro via cache local (evita flash no mobile)
+    try {
+        const cached = localStorage.getItem('bcv_competicoes_cache');
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed)) todasCompeticoes = parsed;
+        }
+    } catch (_) {}
+    if (obterInforcentroParaFiltro(filtroEscalaoAtual)) {
+        aplicarFiltros();
+    }
+
     // Carregar dados
     await carregarResultadosCompletos(supabase);
 
@@ -105,6 +117,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const rawResultados = resResultados?.data || [];
             todasCompeticoes = resConfig?.data?.dados || [];
+            if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
+                try { localStorage.setItem('bcv_competicoes_cache', JSON.stringify(todasCompeticoes)); } catch (_) {}
+            }
             let listaResultados = [];
 
             const mesmoEscalaoItem = (a, b) => {
@@ -302,9 +317,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
         if (icCfg && !termoBuscaAtual) {
             if (kpisGrid) kpisGrid.style.display = 'none';
+            if (listContainer.getAttribute('data-ic-stage') === icCfg.stage) {
+                return;
+            }
+            listContainer.setAttribute('data-ic-stage', icCfg.stage);
             listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
             return;
         }
+        listContainer.removeAttribute('data-ic-stage');
         if (kpisGrid) kpisGrid.style.display = 'none';
 
         let filtrados = todosResultados.filter(r => r.publicado !== false);

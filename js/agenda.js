@@ -93,6 +93,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
+        // Render imediato do widget Inforcentro via cache local (evita flash no mobile)
+        try {
+            const cached = localStorage.getItem('bcv_competicoes_cache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) todasCompeticoes = parsed;
+            }
+        } catch (_) {}
+        const icCfgInicial = obterInforcentroParaFiltro(filtroEscalaoAtual);
+        if (icCfgInicial) {
+            listContainer.setAttribute('data-ic-stage', icCfgInicial.stage);
+            listContainer.innerHTML = `<ic-matches token="${icCfgInicial.token}" stage="${icCfgInicial.stage}" mode="upcoming" team="${icCfgInicial.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+        }
+
         const hojeStr = new Date().toISOString().split('T')[0];
         const [resConfig, resAgenda, resResultados] = await Promise.all([
             supabase.from('clube_config').select('dados').eq('chave', 'competicoes').maybeSingle(),
@@ -101,12 +115,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         ]);
 
         todasCompeticoes = resConfig?.data?.dados || [];
+        if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
+            try { localStorage.setItem('bcv_competicoes_cache', JSON.stringify(todasCompeticoes)); } catch (_) {}
+        }
 
         const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
         if (icCfg) {
-            listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="upcoming" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+            if (listContainer.getAttribute('data-ic-stage') !== icCfg.stage) {
+                listContainer.setAttribute('data-ic-stage', icCfg.stage);
+                listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="upcoming" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+            }
             return;
         }
+        listContainer.removeAttribute('data-ic-stage');
 
         const resultadosExistentes = resResultados?.data || [];
         const rawAgenda = (resAgenda?.data || []).filter(g => g.publicado !== false);

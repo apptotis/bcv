@@ -47,6 +47,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar listeners de UI
     inicializarFiltrosUI();
 
+    // Render imediato via cache local para evitar flash da página antiga no mobile
+    try {
+        const cached = localStorage.getItem('bcv_competicoes_cache');
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                todasCompeticoes = parsed;
+                renderClassificacoes();
+            }
+        }
+    } catch (_) {}
+
     // Carregar dados
     await carregarClassificacoesCompletas(supabase);
 
@@ -98,6 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const configData = resConfig?.data?.dados;
             if (Array.isArray(configData) && configData.length > 0) {
                 todasCompeticoes = configData;
+                try { localStorage.setItem('bcv_competicoes_cache', JSON.stringify(configData)); } catch (_) {}
             } else {
                 todasCompeticoes = [
                     {
@@ -213,6 +226,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
             return;
+        }
+
+        const stagesList = comps.map(c => obterConfigInforcentro(c)?.stage || '').filter(Boolean);
+        if (stagesList.length === comps.length && stagesList.length > 0) {
+            const stagesKey = stagesList.join('|');
+            if (container.getAttribute('data-ic-stages') === stagesKey) {
+                return;
+            }
+            container.setAttribute('data-ic-stages', stagesKey);
+        } else {
+            container.removeAttribute('data-ic-stages');
         }
 
         container.innerHTML = '';

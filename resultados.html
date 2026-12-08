@@ -199,7 +199,7 @@
                     
                     <div class="reveal active">
                         <!-- KPIs Rápidos do Filtro -->
-                        <div id="results-kpis-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px;">
+                        <div id="results-kpis-grid" style="display: none;">
                             <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; text-align: center;">
                                 <span style="font-size: 0.72rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Jogos</span>
                                 <div id="kpi-total-jogos" style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary);">0</div>
@@ -219,12 +219,7 @@
                         </div>
 
                         <!-- Lista de Resultados (Preenchida via JS) -->
-                        <div id="resultados-page-list" style="display: flex; flex-direction: column; gap: 14px;">
-                            <div style="padding: 40px 20px; text-align: center; color: var(--text-secondary); background: #ffffff; border-radius: 12px; border: 1px solid var(--border-color);">
-                                <div style="font-size: 2rem; margin-bottom: 10px;">🏀</div>
-                                <p style="margin: 0; font-weight: 600;">A carregar resultados oficiais do BCV...</p>
-                            </div>
-                        </div>
+                        <div id="resultados-page-list" style="display: flex; flex-direction: column; gap: 14px;"><div class="ic-unified-card"><div class="ic-u-head"><div><h2 class="ic-u-title">RESULTADOS OFICIAIS</h2><p class="ic-u-sub">A carregar jogos oficiais...</p></div><span class="ic-u-badge">BC Valença</span></div></div></div>
 
                     </div>
 
@@ -301,6 +296,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/config.js"></script>
     <script src="js/main.js?v=20261208_0005"></script>
-    <script src="js/resultados.js?v=20261208_0015"></script>
+    <script src="js/resultados.js?v=20261208_1715"></script>
 </body>
 </html>

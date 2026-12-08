@@ -23,11 +23,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (errEquipas) throw errEquipas;
 
         const ordemEscalao = [
-            "BabyBasket", "Mini 8", "Mini 10", "Mini 12", 
-            "Sub 14", "Sub-14", 
-            "Sub 16", "Sub-16", 
-            "Sub 18", "Sub-18", 
-            "Sub 20", "Sub-20", 
+            "BabyBasket", "Mini 8", "Mini 10", "Mini 12",
+            "Sub 14", "Sub-14",
+            "Sub 16", "Sub-16",
+            "Sub 18", "Sub-18",
+            "Sub 20", "Sub-20",
             "Seniores", "Veteranos"
         ];
 
@@ -58,9 +58,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             // ==========================================
             if (allTeamsView) allTeamsView.style.display = 'none';
             if (teamDetailView) teamDetailView.style.display = 'block';
-            
+
             const equipaSelecionada = equipas.find(e => String(e.id) === String(equipaIdFiltro));
-            
+
             if (!equipaSelecionada) {
                 teamDetailView.innerHTML = '<p style="text-align: center; padding: 40px;">Equipa não encontrada. <a href="equipas.html">Voltar às equipas</a></p>';
                 return;
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('team-detail-title').innerText = equipaSelecionada.nome;
             const epocaFormatada = String(equipaSelecionada.epoca || '2026-2027').replace(/\//g, '-');
             document.getElementById('team-detail-subtitle').innerText = `Época ${epocaFormatada}`;
-            
+
             const fotoUrl = equipaSelecionada.foto || 'https://via.placeholder.com/1200x500?text=Sem+Foto';
             document.getElementById('team-detail-photo').innerHTML = `<img src="${fotoUrl}" alt="${equipaSelecionada.nome}">`;
 
@@ -126,9 +126,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             const jogadores = atletas.filter(a => isJogadorPapel(a.funcao))
-                                     .sort((a, b) => (a.nickname || a.nome || '').localeCompare(b.nickname || b.nome || ''));
+                .sort((a, b) => (a.nickname || a.nome || '').localeCompare(b.nickname || b.nome || ''));
             const equipaTecnica = atletas.filter(a => !isJogadorPapel(a.funcao))
-                                         .sort((a, b) => (a.nickname || a.nome || '').localeCompare(b.nickname || b.nome || ''));
+                .sort((a, b) => (a.nickname || a.nome || '').localeCompare(b.nickname || b.nome || ''));
 
             const playersGrid = document.getElementById('roster-players-grid');
             const staffGrid = document.getElementById('roster-staff-grid');
@@ -137,15 +137,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 jogadores.forEach(j => {
                     const card = document.createElement('div');
                     card.className = 'player-card reveal active';
-                    
+
                     const numBadge = j.numero_camisola ? `<div class="player-number">#${j.numero_camisola}</div>` : '';
-                    const photoHtml = j.foto 
-                        ? `<img src="${j.foto}" alt="${j.nome}" class="player-photo">` 
+                    const photoHtml = j.foto
+                        ? `<img src="${j.foto}" alt="${j.nome}" class="player-photo">`
                         : `<div class="player-photo-placeholder">👤</div>`;
-                    
+
                     const nomeExibicao = j.nickname ? j.nickname : j.nome.split(' ')[0];
                     const papelBadge = (j.funcao === 'Capitão' || j.funcao === 'Sub-Capitão') ? ` • <span style="color: var(--accent-primary); font-weight:700;">⭐ ${j.funcao}</span>` : '';
-                    
+
                     card.innerHTML = `
                         <div class="player-photo-container">
                             ${photoHtml}
@@ -169,11 +169,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 equipaTecnica.forEach(t => {
                     const card = document.createElement('div');
                     card.className = 'player-card reveal active';
-                    
-                    const photoHtml = t.foto 
-                        ? `<img src="${t.foto}" alt="${t.nome}" class="player-photo">` 
+
+                    const photoHtml = t.foto
+                        ? `<img src="${t.foto}" alt="${t.nome}" class="player-photo">`
                         : `<div class="player-photo-placeholder">👔</div>`;
-                    
+
                     const nomeExibicaoStaff = t.nickname ? t.nickname : (t.nome ? (t.nome.split(' ').length > 2 ? `${t.nome.split(' ')[0]} ${t.nome.split(' ').slice(-1)[0]}` : t.nome) : 'Staff');
 
                     let cargoFormatado = t.funcao || 'Staff';
@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             // MODO: TODAS AS EQUIPAS
             // ==========================================
             if (allTeamsView) {
-                allTeamsView.style.display = 'block'; 
+                allTeamsView.style.display = 'block';
             }
             if (teamDetailView) teamDetailView.style.display = 'none';
             loading.style.display = 'none';
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 card.className = 'equipa-card';
 
                 const fotoUrl = equipa.foto || 'https://via.placeholder.com/600x400?text=Sem+Foto';
-                
+
                 let escalaoDisplay = equipa.escalao;
                 if (equipa.sexo && equipa.sexo !== 'Todos') {
                     escalaoDisplay += ` ${equipa.sexo}`;
