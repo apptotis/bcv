@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
             return;
         }
-        if (kpisGrid) kpisGrid.style.display = 'grid';
+        if (kpisGrid) kpisGrid.style.display = 'none';
 
         let filtrados = todosResultados.filter(r => r.publicado !== false);
 
@@ -435,104 +435,79 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        listContainer.innerHTML = '';
+        const formatarDataWidget = (dateStr) => {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', '').toUpperCase();
+        };
 
-        lista.forEach(resultado => {
+        const rowsHtml = lista.map(resultado => {
             const isTorneio = typeof window.verificarSeTorneio === 'function' ? window.verificarSeTorneio(resultado) : false;
             const escalaoCompleto = typeof window.extrairEscalaoCompleto === 'function' ? window.extrairEscalaoCompleto(resultado) : (resultado.escalao || 'BCV');
-            const dataJogo = typeof window.formatDataAgenda === 'function' ? window.formatDataAgenda(resultado.data_jogo) : resultado.data_jogo;
+            const dataFmt = formatarDataWidget(resultado.data_jogo);
             const horaJogo = resultado.hora_jogo ? resultado.hora_jogo.trim() : '';
-
-            const localNome = (resultado.local && resultado.local.trim()) ? resultado.local.trim() : 'Pavilhão Municipal de Valença';
-            const linkMaps = typeof window.gerarLinkGoogleMaps === 'function' ? window.gerarLinkGoogleMaps(localNome, resultado.local_maps_url) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(localNome)}`;
-
-            const card = document.createElement('div');
-            card.className = 'game-result-item';
+            const localNome = (resultado.local && resultado.local.trim()) ? resultado.local.trim() : '';
 
             if (isTorneio) {
                 const nomeTorneio = typeof window.extrairTituloTorneio === 'function' ? window.extrairTituloTorneio(resultado) : (resultado.nome_evento || resultado.equipa_casa || 'Torneio / Concentração');
-                const horaFormatada = horaJogo ? `• ⏰ ${horaJogo}` : '';
-
-                card.classList.add('is-tournament-item');
-                card.innerHTML = `
-                    <div class="game-result-top">
-                        <span class="game-escalao-badge">${escalaoCompleto}</span>
-                        <span class="game-date-badge">${dataJogo} ${horaFormatada}</span>
+                return `
+                    <div class="ic-u-row">
+                        <div class="ic-u-meta-top">
+                            <span class="ic-u-date">${dataFmt}${horaJogo ? ' · ' + horaJogo : ''}</span>
+                            <span class="ic-u-esc">${escalaoCompleto}</span>
+                        </div>
+                        <div style="font-weight: 700; font-size: 0.9rem; color: #0f172a;">🏆 ${nomeTorneio}</div>
+                        ${localNome ? `<span class="ic-u-venue">${localNome}</span>` : ''}
                     </div>
-                    <div class="tournament-hero-body" style="padding: 12px 0;">
-                        <div class="tournament-hero-icon-title">
-                            <span class="tournament-trophy-icon">🏆</span>
-                            <div>
-                                <div class="tournament-main-title">${nomeTorneio}</div>
-                                ${resultado.competicao ? `<div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px;">${limparNomeCompeticao(resultado.competicao)}</div>` : ''}
-                            </div>
-                        </div>
-                    </div>
-                `;
-            } else {
-                const ptsCasa = Number(resultado.pontos_casa) || 0;
-                const ptsFora = Number(resultado.pontos_fora) || 0;
-                const scoreFormatted = `${ptsCasa} - ${ptsFora}`;
-
-                const isCasaBCV = /valen[cç]a|bcv/i.test(resultado.equipa_casa || '');
-                const isForaBCV = /valen[cç]a|bcv/i.test(resultado.equipa_fora || '');
-
-                let statusBadge = '';
-                let isVitoriaBCV = false;
-
-                if (isCasaBCV) {
-                    isVitoriaBCV = ptsCasa > ptsFora;
-                } else if (isForaBCV) {
-                    isVitoriaBCV = ptsFora > ptsCasa;
-                }
-
-                if (isCasaBCV || isForaBCV) {
-                    if (isVitoriaBCV) {
-                        statusBadge = `<span style="background: rgba(22, 163, 74, 0.12); color: #16a34a; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(22, 163, 74, 0.25);">🏆 VITÓRIA BCV</span>`;
-                        card.style.borderLeftColor = '#16a34a';
-                    } else {
-                        statusBadge = `<span style="background: rgba(220, 38, 38, 0.1); color: #dc2626; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(220, 38, 38, 0.2);">DERROTA</span>`;
-                    }
-                }
-
-                const logoCasa = typeof window.obterLogoEquipa === 'function' ? window.obterLogoEquipa(resultado.equipa_casa, resultado.logo_casa) : null;
-                const logoFora = typeof window.obterLogoEquipa === 'function' ? window.obterLogoEquipa(resultado.equipa_fora, resultado.logo_fora) : null;
-
-                card.innerHTML = `
-                    <div class="game-result-top">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span class="game-escalao-badge">${escalaoCompleto}</span>
-                            ${statusBadge}
-                        </div>
-                        <span class="game-date-badge">${dataJogo} ${horaJogo ? '• ' + horaJogo : ''}</span>
-                    </div>
-                    <div class="matchup-row-aligned">
-                        <div class="matchup-team-col team-casa ${isCasaBCV ? 'team-bcv' : ''}">
-                            <div class="team-logo-wrap">
-                                ${logoCasa ? `<img src="${logoCasa}" alt="${resultado.equipa_casa}" class="team-logo-large" onerror="this.parentElement.innerHTML='🏀'">` : '<span class="team-logo-placeholder">🏀</span>'}
-                            </div>
-                            <div class="team-name">${resultado.equipa_casa}</div>
-                        </div>
-                        <div class="matchup-center-badge">
-                            <span class="game-result-score">${scoreFormatted}</span>
-                        </div>
-                        <div class="matchup-team-col team-fora ${isForaBCV ? 'team-bcv' : ''}">
-                            <div class="team-logo-wrap">
-                                ${logoFora ? `<img src="${logoFora}" alt="${resultado.equipa_fora}" class="team-logo-large" onerror="this.parentElement.innerHTML='🏀'">` : '<span class="team-logo-placeholder">🏀</span>'}
-                            </div>
-                            <div class="team-name">${resultado.equipa_fora}</div>
-                        </div>
-                    </div>
-                    ${resultado.competicao ? `
-                        <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px; padding-left: 2px;">
-                            🏆 ${limparNomeCompeticao(resultado.competicao)}
-                        </div>
-                    ` : ''}
                 `;
             }
 
-            listContainer.appendChild(card);
-        });
+            const ptsCasa = Number(resultado.pontos_casa) || 0;
+            const ptsFora = Number(resultado.pontos_fora) || 0;
+            const isCasaBCV = /valen[cç]a|bcv/i.test(resultado.equipa_casa || '');
+            const isForaBCV = /valen[cç]a|bcv/i.test(resultado.equipa_fora || '');
+            const logoCasa = typeof window.obterLogoEquipa === 'function' ? window.obterLogoEquipa(resultado.equipa_casa, resultado.logo_casa) : (resultado.logo_casa || '');
+            const logoFora = typeof window.obterLogoEquipa === 'function' ? window.obterLogoEquipa(resultado.equipa_fora, resultado.logo_fora) : (resultado.logo_fora || '');
+
+            return `
+                <div class="ic-u-row">
+                    <div class="ic-u-meta-top">
+                        <span class="ic-u-date">${dataFmt}${horaJogo ? ' · ' + horaJogo : ''}</span>
+                        <span class="ic-u-esc">${escalaoCompleto}</span>
+                    </div>
+                    <div class="ic-u-team-line">
+                        <div class="ic-u-team-left">
+                            ${logoCasa ? `<img src="${logoCasa}" alt="" class="ic-u-logo" onerror="this.style.display='none'">` : '<span style="font-size:14px;">🏀</span>'}
+                            <span class="ic-u-name ${isCasaBCV ? 'is-bcv' : ''}">${resultado.equipa_casa || ''}</span>
+                        </div>
+                        <span class="ic-u-score ${isCasaBCV ? 'is-bcv' : ''}">${ptsCasa}</span>
+                    </div>
+                    <div class="ic-u-team-line">
+                        <div class="ic-u-team-left">
+                            ${logoFora ? `<img src="${logoFora}" alt="" class="ic-u-logo" onerror="this.style.display='none'">` : '<span style="font-size:14px;">🏀</span>'}
+                            <span class="ic-u-name ${isForaBCV ? 'is-bcv' : ''}">${resultado.equipa_fora || ''}</span>
+                        </div>
+                        <span class="ic-u-score ${isForaBCV ? 'is-bcv' : ''}">${ptsFora}</span>
+                    </div>
+                    ${localNome ? `<span class="ic-u-venue">${localNome}</span>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        listContainer.innerHTML = `
+            <div class="ic-unified-card">
+                <div class="ic-u-head">
+                    <div>
+                        <h2 class="ic-u-title">Resultados Oficiais</h2>
+                        <p class="ic-u-sub">Todas as Equipas · Época 2026/2027</p>
+                    </div>
+                    <span class="ic-u-badge">BC Valença</span>
+                </div>
+                <div>${rowsHtml}</div>
+            </div>
+        `;
     }
 
     function limparNomeCompeticao(texto) {

@@ -192,23 +192,31 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        listContainer.innerHTML = filtrados.map(g => {
+        const formatarDataWidget = (dateStr) => {
+            if (!dateStr) return 'A DEFINIR';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', '').toUpperCase();
+        };
+
+        const rowsHtml = filtrados.map(g => {
             const isTorneio = g.tipo_evento === 'torneio' || /torneio|concentra|festival/i.test(`${g.competicao || ''} ${g.equipa_casa || ''}`);
-            const dataFmt = formatarDataPt(g.data_jogo);
-            const horaFmt = g.hora_jogo ? g.hora_jogo : 'Hora a definir';
-            const localTxt = g.local ? g.local : '';
+            const dataFmt = formatarDataWidget(g.data_jogo);
+            const horaFmt = g.hora_jogo ? g.hora_jogo.trim() : '';
+            const localTxt = g.local ? g.local.trim() : '';
             const mapsUrl = localTxt ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(localTxt)}` : '';
 
             if (isTorneio) {
                 const tituloTorneio = g.competicao || g.equipa_casa || 'Torneio / Concentração';
                 return `
-                    <div class="game-schedule-item" style="background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid #7e22ce; border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-sm);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                            <span style="background: rgba(126, 34, 206, 0.1); color: #7e22ce; font-size: 0.76rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;">🏆 ${g.escalao || 'Torneio'}</span>
-                            <span style="font-size: 0.8rem; font-weight: 700; color: #334155;">📅 ${dataFmt} • ⏰ ${horaFmt}</span>
+                    <div class="ic-u-row">
+                        <div class="ic-u-meta-top">
+                            <span class="ic-u-date">${dataFmt}${horaFmt ? ' · ' + horaFmt : ''}</span>
+                            <span class="ic-u-esc">${g.escalao || 'Torneio'}</span>
                         </div>
-                        <div style="font-weight: 800; font-size: 1rem; color: #0f172a; margin-bottom: 6px;">${tituloTorneio}</div>
-                        ${localTxt ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size: 0.8rem; color: #64748b; text-decoration: none;">📍 ${localTxt} ↗</a>` : ''}
+                        <div style="font-weight: 700; font-size: 0.9rem; color: #0f172a;">🏆 ${tituloTorneio}</div>
+                        ${localTxt ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="ic-u-venue">${localTxt} ↗</a>` : ''}
                     </div>
                 `;
             }
@@ -219,29 +227,40 @@ document.addEventListener('DOMContentLoaded', async () => {
             const isForaBCV = /valen[cç]a|bcv/i.test(g.equipa_fora || '');
 
             return `
-                <div class="game-schedule-item" style="background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid #7e22ce; border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-sm);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-                        <span style="background: rgba(126, 34, 206, 0.1); color: #7e22ce; font-size: 0.76rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;">${g.escalao || 'BCV'}</span>
-                        <span style="font-size: 0.8rem; font-weight: 700; color: #334155;">📅 ${dataFmt} • ⏰ ${horaFmt}</span>
+                <div class="ic-u-row">
+                    <div class="ic-u-meta-top">
+                        <span class="ic-u-date">${dataFmt}${horaFmt ? ' · ' + horaFmt : ''}</span>
+                        <span class="ic-u-esc">${g.escalao || 'BCV'}</span>
                     </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
-                        <div style="flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; text-align: right;">
-                            <span style="font-weight: ${isCasaBCV ? '800' : '600'}; color: ${isCasaBCV ? '#7e22ce' : '#0f172a'}; font-size: 0.92rem;">${g.equipa_casa || ''}</span>
-                            ${logoC ? `<img src="${logoC}" alt="" style="width: 26px; height: 26px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none'">` : ''}
-                        </div>
-                        <span style="background: #f1f5f9; color: #475569; font-weight: 800; font-size: 0.74rem; padding: 3px 8px; border-radius: 999px;">VS</span>
-                        <div style="flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left;">
-                            ${logoF ? `<img src="${logoF}" alt="" style="width: 26px; height: 26px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none'">` : ''}
-                            <span style="font-weight: ${isForaBCV ? '800' : '600'}; color: ${isForaBCV ? '#7e22ce' : '#0f172a'}; font-size: 0.92rem;">${g.equipa_fora || ''}</span>
+                    <div class="ic-u-team-line">
+                        <div class="ic-u-team-left">
+                            ${logoC ? `<img src="${logoC}" alt="" class="ic-u-logo" onerror="this.style.display='none'">` : '<span style="font-size:14px;">🏀</span>'}
+                            <span class="ic-u-name ${isCasaBCV ? 'is-bcv' : ''}">${g.equipa_casa || ''}</span>
                         </div>
                     </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 0.78rem; color: #64748b;">
-                        <span>${g.competicao ? `🏆 ${g.competicao}` : ''}</span>
-                        ${localTxt ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: #64748b; text-decoration: none;">📍 ${localTxt} ↗</a>` : ''}
+                    <div class="ic-u-team-line">
+                        <div class="ic-u-team-left">
+                            ${logoF ? `<img src="${logoF}" alt="" class="ic-u-logo" onerror="this.style.display='none'">` : '<span style="font-size:14px;">🏀</span>'}
+                            <span class="ic-u-name ${isForaBCV ? 'is-bcv' : ''}">${g.equipa_fora || ''}</span>
+                        </div>
                     </div>
+                    ${localTxt ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="ic-u-venue">${localTxt} ↗</a>` : ''}
                 </div>
             `;
         }).join('');
+
+        listContainer.innerHTML = `
+            <div class="ic-unified-card">
+                <div class="ic-u-head">
+                    <div>
+                        <h2 class="ic-u-title">Agenda Desportiva</h2>
+                        <p class="ic-u-sub">Próximos Jogos · Época 2026/2027</p>
+                    </div>
+                    <span class="ic-u-badge">BC Valença</span>
+                </div>
+                <div>${rowsHtml}</div>
+            </div>
+        `;
     } catch (err) {
         console.error('Erro ao carregar agenda:', err);
         listContainer.innerHTML = `<div style="padding: 25px; text-align: center; color: #dc2626; background: #fff; border-radius: 12px;">Erro ao carregar agenda: ${err.message}</div>`;
