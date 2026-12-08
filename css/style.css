@@ -1715,7 +1715,7 @@ img {
 }
 
 .contact-card-title {
-    font-size: 1.15rem;
+    font-size: 0.95rem;
     font-weight: 700;
     color: var(--text-primary);
     margin: 0;
@@ -2699,22 +2699,29 @@ img {
     margin-bottom: var(--spacing-xl);
 }
 
+#equipas-page-title {
+    font-size: 1rem !important;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
 .team-hero-title {
-    font-size: 1.5rem; /* Igual ao tamanho do h3 Plantel */
+    font-size: 1rem;
     color: var(--accent-primary);
     margin-bottom: 0.5rem;
     font-family: var(--font-heading);
-    font-weight: 900;
+    font-weight: 800;
+    line-height: 1.25;
     text-transform: uppercase;
 }
 
 .team-hero-subtitle {
-    font-size: 1.2rem;
+    font-size: 0.8rem;
     color: var(--text-secondary);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    margin-bottom: 2rem;
+    letter-spacing: 1px;
+    margin-bottom: 1.5rem;
 }
 
 .team-hero-photo-container img {
@@ -2727,12 +2734,14 @@ img {
 }
 
 .roster-section-title {
-    font-size: 2rem;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
     color: var(--text-primary);
-    border-bottom: 4px solid var(--accent-primary);
+    border-bottom: 3px solid var(--accent-primary);
     display: inline-block;
-    padding-bottom: 0.5rem;
-    margin-bottom: 2rem;
+    padding-bottom: 0.35rem;
+    margin-bottom: 1.25rem;
 }
 
 .player-grid {
@@ -2864,8 +2873,8 @@ img {
     }
     
     .roster-section-title {
-        font-size: 1.5rem;
-        margin-bottom: 1.5rem;
+        font-size: 1rem;
+        margin-bottom: 1.15rem;
     }
 }
 
