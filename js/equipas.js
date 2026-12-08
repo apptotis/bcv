@@ -73,7 +73,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             // Atualizar cabeçalho da equipa
             document.getElementById('team-detail-title').innerText = equipaSelecionada.nome;
-            document.getElementById('team-detail-subtitle').innerText = `Época ${equipaSelecionada.epoca || '2026/2027'} • ${escalaoDisplay}`;
+            const epocaFormatada = String(equipaSelecionada.epoca || '2026-2027').replace(/\//g, '-');
+            document.getElementById('team-detail-subtitle').innerText = `Época ${epocaFormatada}`;
             
             const fotoUrl = equipaSelecionada.foto || 'https://via.placeholder.com/1200x500?text=Sem+Foto';
             document.getElementById('team-detail-photo').innerHTML = `<img src="${fotoUrl}" alt="${equipaSelecionada.nome}">`;
