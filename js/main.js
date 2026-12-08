@@ -448,6 +448,80 @@ async function loadPortalHighlights(supabase) {
             });
         }
 
+        // 1.B) Integrar resultados e próximos jogos em tempo real do Inforcentro (para competições configuradas)
+        let icUpcomingHome = [];
+        if (resConfig?.data?.dados && Array.isArray(resConfig.data.dados)) {
+            const icJobs = resConfig.data.dados
+                .filter(c => c.ativo !== false)
+                .map(c => {
+                    const stage = (c.inforcentro_stage || '').trim() ||
+                        ((c.id === 'cn2' || c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '')) ? 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450' : '');
+                    if (!stage) return null;
+                    const team = (c.inforcentro_team || 'BC Valença').trim();
+                    const isCN2Comp = c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '');
+                    const escLabel = isCN2Comp ? 'Seniores' : `${c.escalao || ''} ${c.sexo || ''}`.trim();
+                    return { comp: c, stage, team, escLabel, isCN2Comp };
+                })
+                .filter(Boolean);
+
+            if (icJobs.length > 0) {
+                const icDataList = await Promise.all(icJobs.map(async job => {
+                    try {
+                        const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
+                        if (!r.ok) return { results: [], upcoming: [] };
+                        const data = await r.json();
+                        return {
+                            results: (data.results || []).map(m => ({
+                                id: 'ic_' + m.id,
+                                data_jogo: (m.scheduled_at || '').slice(0, 10),
+                                hora_jogo: m.match_time_label || '',
+                                equipa_casa: m.home_team?.name || '',
+                                equipa_fora: m.away_team?.name || '',
+                                logo_casa: m.home_team?.logo_url || obterLogoEquipa(m.home_team?.name),
+                                logo_fora: m.away_team?.logo_url || obterLogoEquipa(m.away_team?.name),
+                                pontos_casa: Number(m.home_score),
+                                pontos_fora: Number(m.away_score),
+                                local: m.venue || '',
+                                escalao: job.escLabel || 'BCV',
+                                competicao: job.isCN2Comp ? '2ª Divisão Masculina' : (job.comp.nome || 'Oficial FPB'),
+                                publicado: true
+                            })),
+                            upcoming: (data.upcoming || []).map(m => ({
+                                id: 'ic_' + m.id,
+                                data_jogo: (m.scheduled_at || '').slice(0, 10),
+                                hora_jogo: m.match_time_label || '',
+                                equipa_casa: m.home_team?.name || '',
+                                equipa_fora: m.away_team?.name || '',
+                                logo_casa: m.home_team?.logo_url || obterLogoEquipa(m.home_team?.name),
+                                logo_fora: m.away_team?.logo_url || obterLogoEquipa(m.away_team?.name),
+                                local: m.venue || '',
+                                escalao: job.isCN2Comp ? '2ª Divisão Masc (CN2)' : (job.escLabel || 'BCV'),
+                                competicao: job.comp.nome || 'Oficial FPB',
+                                publicado: true
+                            })).filter(g => g.data_jogo >= hojeStr && g.data_jogo <= dataLimiteStr)
+                        };
+                    } catch (_) {
+                        return { results: [], upcoming: [] };
+                    }
+                }));
+
+                icDataList.forEach(item => {
+                    (item.results || []).forEach(icGame => {
+                        if (!icGame.equipa_casa || !icGame.equipa_fora || isNaN(icGame.pontos_casa) || isNaN(icGame.pontos_fora)) return;
+                        const jaExiste = listaResultados.some(r => {
+                            const mesmoConfronto = compararEquipasSimples(r.equipa_casa, icGame.equipa_casa) &&
+                                                   compararEquipasSimples(r.equipa_fora, icGame.equipa_fora);
+                            if (!mesmoConfronto) return false;
+                            if (!mesmoEscalaoItem(r, icGame)) return false;
+                            return r.data_jogo === icGame.data_jogo || (Number(r.pontos_casa) === icGame.pontos_casa && Number(r.pontos_fora) === icGame.pontos_fora);
+                        });
+                        if (!jaExiste) listaResultados.push(icGame);
+                    });
+                    (item.upcoming || []).forEach(g => icUpcomingHome.push(g));
+                });
+            }
+        }
+
         // 2. Renderizar Agenda (filtrando e removendo automaticamente da agenda jogos que já tenham resultado)
         if (agendaContainer) {
             function normalizarHoraParaMinutos(horaStr) {
@@ -461,7 +535,15 @@ async function loadPortalHighlights(supabase) {
                 return 9999;
             }
 
-            const rawAgenda = resAgenda?.data || [];
+            const rawAgenda = [...icUpcomingHome];
+            (resAgenda?.data || []).forEach(a => {
+                const dupIc = rawAgenda.some(ic =>
+                    ic.data_jogo === a.data_jogo &&
+                    compararEquipasSimples(ic.equipa_casa, a.equipa_casa) &&
+                    compararEquipasSimples(ic.equipa_fora, a.equipa_fora)
+                );
+                if (!dupIc) rawAgenda.push(a);
+            });
             const agendaPublicada = rawAgenda
                 .filter(j => {
                     if (j.publicado === false) return false;
@@ -478,7 +560,9 @@ async function loadPortalHighlights(supabase) {
 
                     if (jaConcluido) {
                         // Limpeza automática da base de dados se ainda estiver presente em agenda_bcv
-                        supabase.from('agenda_bcv').delete().eq('id', j.id).then(() => {}).catch(() => {});
+                        if (j.id && !String(j.id).startsWith('ic_')) {
+                            supabase.from('agenda_bcv').delete().eq('id', j.id).then(() => {}).catch(() => {});
+                        }
                         return false;
                     }
                     return true;

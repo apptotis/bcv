@@ -192,6 +192,61 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
 
+            // Integrar resultados em tempo real do Inforcentro (para todas as competições configuradas)
+            if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
+                const icJobs = todasCompeticoes
+                    .filter(c => c.ativo !== false)
+                    .map(c => {
+                        const stage = (c.inforcentro_stage || '').trim() ||
+                            ((c.id === 'cn2' || c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '')) ? 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450' : '');
+                        if (!stage) return null;
+                        const team = (c.inforcentro_team || 'BC Valença').trim();
+                        const isCN2Comp = c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '');
+                        const escLabel = isCN2Comp ? 'Seniores' : `${c.escalao || ''} ${c.sexo || ''}`.trim();
+                        return { comp: c, stage, team, escLabel, isCN2Comp };
+                    })
+                    .filter(Boolean);
+
+                const icResponses = await Promise.all(icJobs.map(async job => {
+                    try {
+                        const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
+                        if (!r.ok) return [];
+                        const data = await r.json();
+                        return (data.results || []).map(m => ({
+                            id: 'ic_' + m.id,
+                            equipa_casa: m.home_team?.name || '',
+                            equipa_fora: m.away_team?.name || '',
+                            logo_casa: m.home_team?.logo_url || '',
+                            logo_fora: m.away_team?.logo_url || '',
+                            pontos_casa: Number(m.home_score),
+                            pontos_fora: Number(m.away_score),
+                            data_jogo: (m.scheduled_at || '').slice(0, 10),
+                            hora_jogo: m.match_time_label || '',
+                            local: m.venue || '',
+                            escalao: job.escLabel || 'BCV',
+                            competicao: job.isCN2Comp ? '2ª Divisão Masculina' : (job.comp.nome || 'Oficial FPB'),
+                            publicado: true
+                        }));
+                    } catch (_) {
+                        return [];
+                    }
+                }));
+
+                icResponses.flat().forEach(icGame => {
+                    if (!icGame.equipa_casa || !icGame.equipa_fora || isNaN(icGame.pontos_casa) || isNaN(icGame.pontos_fora)) return;
+                    const jaExiste = listaResultados.some(ex => {
+                        const mesmoConfronto = compararEquipasSimples(ex.equipa_casa, icGame.equipa_casa) &&
+                                               compararEquipasSimples(ex.equipa_fora, icGame.equipa_fora);
+                        if (!mesmoConfronto) return false;
+                        if (!mesmoEscalaoItem(ex, icGame)) return false;
+                        return ex.data_jogo === icGame.data_jogo || (Number(ex.pontos_casa) === icGame.pontos_casa && Number(ex.pontos_fora) === icGame.pontos_fora);
+                    });
+                    if (!jaExiste) {
+                        listaResultados.push(icGame);
+                    }
+                });
+            }
+
             todosResultados = listaResultados;
             aplicarFiltros();
 

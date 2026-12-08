@@ -111,8 +111,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         const resultadosExistentes = resResultados?.data || [];
         const rawAgenda = (resAgenda?.data || []).filter(g => g.publicado !== false);
 
+        // Integrar próximos jogos em tempo real do Inforcentro (quando na visão geral "todos")
+        const icAgendaGames = [];
+        if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
+            const icJobs = todasCompeticoes
+                .filter(c => c.ativo !== false)
+                .map(c => {
+                    const stage = (c.inforcentro_stage || '').trim() ||
+                        ((c.id === 'cn2' || c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '')) ? 'fpb-11443-2-divisao-masculina-1-fase-serie-a-33450' : '');
+                    if (!stage) return null;
+                    const team = (c.inforcentro_team || 'BC Valença').trim();
+                    const isCN2Comp = c.sigla === 'CN2' || /cn2|2\.?ª\s*div/i.test(c.nome || '');
+                    const escLabel = isCN2Comp ? '2ª Divisão Masc (CN2)' : `${c.escalao || ''} ${c.sexo || ''}`.trim();
+                    return { comp: c, stage, team, escLabel };
+                })
+                .filter(Boolean);
+
+            const icResponses = await Promise.all(icJobs.map(async job => {
+                try {
+                    const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
+                    if (!r.ok) return [];
+                    const data = await r.json();
+                    return (data.upcoming || []).map(m => ({
+                        id: 'ic_' + m.id,
+                        data_jogo: (m.scheduled_at || '').slice(0, 10),
+                        hora_jogo: m.match_time_label || '',
+                        equipa_casa: m.home_team?.name || '',
+                        equipa_fora: m.away_team?.name || '',
+                        logo_casa: m.home_team?.logo_url || '',
+                        logo_fora: m.away_team?.logo_url || '',
+                        local: m.venue || '',
+                        escalao: job.escLabel || 'BCV',
+                        competicao: job.comp.nome || 'Oficial FPB',
+                        publicado: true
+                    })).filter(g => g.data_jogo >= hojeStr);
+                } catch (_) {
+                    return [];
+                }
+            }));
+
+            icResponses.flat().forEach(g => icAgendaGames.push(g));
+        }
+
         // Excluir jogos já concluídos que tenham resultado registado
-        todosAgenda = rawAgenda.filter(a => {
+        const agendaCombinada = [...icAgendaGames];
+        rawAgenda.forEach(a => {
+            const dupIc = agendaCombinada.some(ic =>
+                ic.data_jogo === a.data_jogo &&
+                (ic.equipa_casa || '').toLowerCase().trim() === (a.equipa_casa || '').toLowerCase().trim() &&
+                (ic.equipa_fora || '').toLowerCase().trim() === (a.equipa_fora || '').toLowerCase().trim()
+            );
+            if (!dupIc) agendaCombinada.push(a);
+        });
+
+        todosAgenda = agendaCombinada.filter(a => {
             const jaTemRes = resultadosExistentes.some(r =>
                 r.data_jogo === a.data_jogo &&
                 (r.equipa_casa || '').toLowerCase().trim() === (a.equipa_casa || '').toLowerCase().trim() &&
