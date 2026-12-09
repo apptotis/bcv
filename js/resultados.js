@@ -225,10 +225,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const icResponses = await Promise.all(icJobs.map(async job => {
                     try {
-                        const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
-                        if (!r.ok) return [];
-                        const data = await r.json();
-                        return (data.results || []).map(m => ({
+                        const baseUrl = `https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}`;
+                        let matches = [];
+                        const r = await fetch(`${baseUrl}?limit=100&team=${encodeURIComponent(job.team)}`);
+                        if (r.ok) {
+                            const data = await r.json();
+                            matches = data.results || [];
+                        }
+                        if (matches.length === 0 && job.team) {
+                            const r2 = await fetch(`${baseUrl}?limit=100`);
+                            if (r2.ok) {
+                                const d2 = await r2.json();
+                                const tLow = job.team.toLowerCase();
+                                matches = (d2.results || []).filter(m =>
+                                    (m.home_team?.name || '').toLowerCase().includes(tLow) ||
+                                    (m.away_team?.name || '').toLowerCase().includes(tLow)
+                                );
+                            }
+                        }
+                        return matches.map(m => ({
                             id: 'ic_' + m.id,
                             equipa_casa: m.home_team?.name || '',
                             equipa_fora: m.away_team?.name || '',

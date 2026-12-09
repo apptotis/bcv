@@ -21,11 +21,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     let todasCompeticoes = [];
     let todosAgenda = [];
 
+    async function fetchInforcentroMatchesSafe(stage, team, modeKey) {
+        const baseUrl = `https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(stage)}`;
+        const teamStr = (team || 'BC Valença').trim();
+        const teamLower = teamStr.toLowerCase();
+        try {
+            const r1 = await fetch(`${baseUrl}?limit=100${teamStr ? '&team=' + encodeURIComponent(teamStr) : ''}`);
+            if (r1.ok) {
+                const d1 = await r1.json();
+                const list1 = d1[modeKey] || [];
+                if (list1.length > 0 || !teamStr) {
+                    return { list: list1, usedFallback: false, stageInfo: d1.stage || null };
+                }
+            }
+            // Fallback: Inforcentro pode ter múltiplos UUIDs com o mesmo nome (ex: Mini 12M vs CN2)
+            const r2 = await fetch(`${baseUrl}?limit=100`);
+            if (r2.ok) {
+                const d2 = await r2.json();
+                const filtered = (d2[modeKey] || []).filter(m => {
+                    const h = (m.home_team?.name || '').toLowerCase();
+                    const a = (m.away_team?.name || '').toLowerCase();
+                    return h.includes(teamLower) || a.includes(teamLower);
+                });
+                return { list: filtered, usedFallback: true, stageInfo: d2.stage || null };
+            }
+        } catch (_) {}
+        return { list: [], usedFallback: false, stageInfo: null };
+    }
+
     function obterInforcentroParaFiltro(filtro, compId) {
         if (compId) {
             const byId = (todasCompeticoes || []).find(c => String(c.id) === String(compId));
             if (byId && byId.inforcentro_stage) {
                 return {
+                    comp: byId,
                     stage: String(byId.inforcentro_stage).trim(),
                     token: String(byId.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim(),
                     team: String(byId.inforcentro_team || 'BC Valença').trim()
@@ -47,6 +76,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         if (comp && comp.inforcentro_stage) {
             return {
+                comp,
                 stage: String(comp.inforcentro_stage).trim(),
                 token: String(comp.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim(),
                 team: String(comp.inforcentro_team || 'BC Valença').trim()
@@ -132,21 +162,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId);
+        let fallbackGamesForSingleStage = null;
         if (icCfg) {
-            if (listContainer.getAttribute('data-ic-stage') !== icCfg.stage) {
-                listContainer.setAttribute('data-ic-stage', icCfg.stage);
-                listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="upcoming" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+            const check = await fetchInforcentroMatchesSafe(icCfg.stage, icCfg.team, 'upcoming');
+            if (!check.usedFallback) {
+                if (listContainer.getAttribute('data-ic-stage') !== icCfg.stage) {
+                    listContainer.setAttribute('data-ic-stage', icCfg.stage);
+                    listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="upcoming" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+                }
+                return;
             }
-            return;
+            // Fallback ativado (ex: Mini 12M ou múltiplas equipas BCV no mesmo stage): renderizar card unificado diretamente
+            const escLabel = icCfg.comp ? (icCfg.comp.sigla || `${icCfg.comp.escalao || ''} ${icCfg.comp.sexo || ''}`.trim()) : filtroEscalaoAtual;
+            fallbackGamesForSingleStage = (check.list || []).map(m => ({
+                id: 'ic_' + m.id,
+                data_jogo: (m.scheduled_at || '').slice(0, 10),
+                hora_jogo: m.match_time_label || '',
+                equipa_casa: m.home_team?.name || '',
+                equipa_fora: m.away_team?.name || '',
+                logo_casa: m.home_team?.logo_url || '',
+                logo_fora: m.away_team?.logo_url || '',
+                local: m.venue || '',
+                escalao: escLabel || 'BCV',
+                competicao: icCfg.comp?.nome || 'Oficial FPB',
+                publicado: true
+            })).filter(g => g.data_jogo >= hojeStr);
         }
         listContainer.removeAttribute('data-ic-stage');
 
         const resultadosExistentes = resResultados?.data || [];
         const rawAgenda = (resAgenda?.data || []).filter(g => g.publicado !== false);
 
-        // Integrar próximos jogos em tempo real do Inforcentro (quando na visão geral "todos")
+        // Integrar próximos jogos em tempo real do Inforcentro (quando na visão geral "todos" ou fallback)
         const icAgendaGames = [];
-        if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
+        if (fallbackGamesForSingleStage) {
+            icAgendaGames.push(...fallbackGamesForSingleStage);
+        } else if (Array.isArray(todasCompeticoes) && todasCompeticoes.length > 0) {
             const icJobs = todasCompeticoes
                 .filter(c => c.ativo !== false)
                 .map(c => {
@@ -161,26 +212,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .filter(Boolean);
 
             const icResponses = await Promise.all(icJobs.map(async job => {
-                try {
-                    const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
-                    if (!r.ok) return [];
-                    const data = await r.json();
-                    return (data.upcoming || []).map(m => ({
-                        id: 'ic_' + m.id,
-                        data_jogo: (m.scheduled_at || '').slice(0, 10),
-                        hora_jogo: m.match_time_label || '',
-                        equipa_casa: m.home_team?.name || '',
-                        equipa_fora: m.away_team?.name || '',
-                        logo_casa: m.home_team?.logo_url || '',
-                        logo_fora: m.away_team?.logo_url || '',
-                        local: m.venue || '',
-                        escalao: job.escLabel || 'BCV',
-                        competicao: job.comp.nome || 'Oficial FPB',
-                        publicado: true
-                    })).filter(g => g.data_jogo >= hojeStr);
-                } catch (_) {
-                    return [];
-                }
+                const resIc = await fetchInforcentroMatchesSafe(job.stage, job.team, 'upcoming');
+                return (resIc.list || []).map(m => ({
+                    id: 'ic_' + m.id,
+                    data_jogo: (m.scheduled_at || '').slice(0, 10),
+                    hora_jogo: m.match_time_label || '',
+                    equipa_casa: m.home_team?.name || '',
+                    equipa_fora: m.away_team?.name || '',
+                    logo_casa: m.home_team?.logo_url || '',
+                    logo_fora: m.away_team?.logo_url || '',
+                    local: m.venue || '',
+                    escalao: job.escLabel || 'BCV',
+                    competicao: job.comp.nome || 'Oficial FPB',
+                    publicado: true
+                })).filter(g => g.data_jogo >= hojeStr);
             }));
 
             icResponses.flat().forEach(g => icAgendaGames.push(g));
@@ -207,7 +252,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return !jaTemRes;
         });
 
-        const filtrados = todosAgenda.filter(g => verificarMatchEscalao(g, filtroEscalaoAtual));
+        const filtrados = fallbackGamesForSingleStage
+            ? fallbackGamesForSingleStage.slice()
+            : todosAgenda.filter(g => verificarMatchEscalao(g, filtroEscalaoAtual));
         filtrados.sort((a, b) => {
             const diff = (a.data_jogo || '').localeCompare(b.data_jogo || '');
             if (diff !== 0) return diff;
