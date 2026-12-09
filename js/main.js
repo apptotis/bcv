@@ -468,11 +468,15 @@ async function loadPortalHighlights(supabase) {
             if (icJobs.length > 0) {
                 const icDataList = await Promise.all(icJobs.map(async job => {
                     try {
-                        const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100&team=${encodeURIComponent(job.team)}`);
+                        const r = await fetch(`https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}?limit=100`);
                         if (!r.ok) return { results: [], upcoming: [] };
                         const data = await r.json();
+                        const tLow = (job.team || 'BC Valença').trim().toLowerCase();
+                        const matchTeam = (m) => !tLow ||
+                            (m.home_team?.name || '').toLowerCase().includes(tLow) ||
+                            (m.away_team?.name || '').toLowerCase().includes(tLow);
                         return {
-                            results: (data.results || []).map(m => ({
+                            results: (data.results || []).filter(matchTeam).map(m => ({
                                 id: 'ic_' + m.id,
                                 data_jogo: (m.scheduled_at || '').slice(0, 10),
                                 hora_jogo: m.match_time_label || '',
@@ -487,7 +491,7 @@ async function loadPortalHighlights(supabase) {
                                 competicao: job.isCN2Comp ? '2ª Divisão Masculina' : (job.comp.nome || 'Oficial FPB'),
                                 publicado: true
                             })),
-                            upcoming: (data.upcoming || []).map(m => ({
+                            upcoming: (data.upcoming || []).filter(matchTeam).map(m => ({
                                 id: 'ic_' + m.id,
                                 data_jogo: (m.scheduled_at || '').slice(0, 10),
                                 hora_jogo: m.match_time_label || '',
