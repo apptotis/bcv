@@ -32,9 +32,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         return param;
     }
 
-    // Ler parâmetro da URL (ex: ?escalao=Sub+14+Mas)
+    // Ler parâmetro da URL (ex: ?comp=cn2&escalao=Seniores)
     const urlParams = new URLSearchParams(window.location.search);
-    const paramEscalao = urlParams.get('escalao') || urlParams.get('equipa') || '';
+    const paramCompId = urlParams.get('comp') || '';
+    const paramEscalao = urlParams.get('escalao') || '';
     if (paramEscalao && paramEscalao !== 'todos') {
         filtroEscalaoAtual = paramEscalao;
         const titleEl = document.getElementById('resultados-page-title');
@@ -55,7 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (Array.isArray(parsed)) todasCompeticoes = parsed;
         }
     } catch (_) {}
-    if (obterInforcentroParaFiltro(filtroEscalaoAtual)) {
+    if (obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId)) {
         aplicarFiltros();
     }
 
@@ -277,12 +278,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    function obterInforcentroParaFiltro(filtro) {
+    function obterInforcentroParaFiltro(filtro, compId) {
+        if (compId) {
+            const byId = (todasCompeticoes || []).find(c => String(c.id) === String(compId));
+            if (byId && byId.inforcentro_stage) {
+                return {
+                    nome: byId.nome || 'Competição Oficial',
+                    stage: String(byId.inforcentro_stage).trim(),
+                    token: String(byId.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim(),
+                    team: String(byId.inforcentro_team || 'BC Valença').trim()
+                };
+            }
+        }
         if (!filtro || filtro === 'todos') return null;
         const f = filtro.toLowerCase().replace(/[^a-z0-9]/g, '');
         const comp = (todasCompeticoes || []).find(c => {
             if (!c.inforcentro_stage) return false;
-            const cEsc = `${c.escalao || ''} ${c.sexo || ''} ${c.sigla || ''} ${c.nome || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const cEsc = `${c.escalao || ''} ${c.sexo || ''} ${c.sigla || ''} ${c.equipa_label || ''} ${c.nome || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cEsc === f || (c.sigla && c.sigla.toLowerCase().replace(/[^a-z0-9]/g, '') === f)) return true;
             if ((f.includes('sen') || f.includes('cn2')) && (cEsc.includes('sen') || cEsc.includes('cn2') || cEsc.includes('2div'))) return true;
             if (f.includes('18') && cEsc.includes('18')) return true;
             if (f.includes('16') && cEsc.includes('16')) return true;
@@ -314,7 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const kpisGrid = document.getElementById('results-kpis-grid');
         if (!listContainer) return;
 
-        const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
+        const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId);
         if (icCfg && !termoBuscaAtual) {
             if (kpisGrid) kpisGrid.style.display = 'none';
             if (listContainer.getAttribute('data-ic-stage') === icCfg.stage) {

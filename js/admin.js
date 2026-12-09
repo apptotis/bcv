@@ -9843,6 +9843,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = comp.inforcentro_stage || '';
         if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = comp.inforcentro_token || '';
         if (document.getElementById('comp-inforcentro-team')) document.getElementById('comp-inforcentro-team').value = comp.inforcentro_team || 'BC Valença';
+        if (document.getElementById('comp-mostrar-agenda')) document.getElementById('comp-mostrar-agenda').checked = comp.mostrar_agenda !== false;
+        if (document.getElementById('comp-mostrar-resultados')) document.getElementById('comp-mostrar-resultados').checked = comp.mostrar_resultados !== false;
+        if (document.getElementById('comp-mostrar-classificacoes')) document.getElementById('comp-mostrar-classificacoes').checked = comp.mostrar_classificacoes !== false;
         document.getElementById('comp-ativo').value = comp.ativo !== false ? 'sim' : 'nao';
         document.getElementById('comp-ordem').value = comp.ordem || 1;
 
@@ -9883,6 +9886,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const inforcentro_stage = (document.getElementById('comp-inforcentro-stage')?.value || '').trim();
             const inforcentro_token = (document.getElementById('comp-inforcentro-token')?.value || '').trim();
             const inforcentro_team = (document.getElementById('comp-inforcentro-team')?.value || 'BC Valença').trim();
+            const mostrar_agenda = document.getElementById('comp-mostrar-agenda') ? document.getElementById('comp-mostrar-agenda').checked : true;
+            const mostrar_resultados = document.getElementById('comp-mostrar-resultados') ? document.getElementById('comp-mostrar-resultados').checked : true;
+            const mostrar_classificacoes = document.getElementById('comp-mostrar-classificacoes') ? document.getElementById('comp-mostrar-classificacoes').checked : true;
             const ativo = document.getElementById('comp-ativo').value === 'sim';
             const ordem = parseInt(document.getElementById('comp-ordem').value, 10) || 1;
 
@@ -9896,7 +9902,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (idx !== -1) {
                     currentCompeticoes[idx] = {
                         ...currentCompeticoes[idx],
-                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, ativo, ordem
+                        nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, mostrar_agenda, mostrar_resultados, mostrar_classificacoes, ativo, ordem
                     };
                 }
             } else {
@@ -9904,7 +9910,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const novoId = 'comp_' + Date.now();
                 currentCompeticoes.push({
                     id: novoId,
-                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, ativo, ordem
+                    nome, sigla, escalao, sexo, equipa_label, icon, tag, tipo, detalhe, url_fpb, inforcentro_stage, inforcentro_token, inforcentro_team, mostrar_agenda, mostrar_resultados, mostrar_classificacoes, ativo, ordem
                 });
             }
 
@@ -9931,6 +9937,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (document.getElementById('comp-inforcentro-stage')) document.getElementById('comp-inforcentro-stage').value = '';
             if (document.getElementById('comp-inforcentro-token')) document.getElementById('comp-inforcentro-token').value = '';
             if (document.getElementById('comp-inforcentro-team')) document.getElementById('comp-inforcentro-team').value = 'BC Valença';
+            if (document.getElementById('comp-mostrar-agenda')) document.getElementById('comp-mostrar-agenda').checked = true;
+            if (document.getElementById('comp-mostrar-resultados')) document.getElementById('comp-mostrar-resultados').checked = true;
+            if (document.getElementById('comp-mostrar-classificacoes')) document.getElementById('comp-mostrar-classificacoes').checked = true;
             document.getElementById('comp-ativo').value = 'sim';
             document.getElementById('comp-ordem').value = currentCompeticoes.length + 1;
             document.getElementById('modal-competicao-container').classList.remove('hidden');

@@ -15,17 +15,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!supabase || !listContainer) return;
 
     const urlParams = new URLSearchParams(window.location.search);
+    const paramCompId = urlParams.get('comp') || '';
     const filtroEscalaoAtual = urlParams.get('escalao') || urlParams.get('equipa') || 'todos';
 
     let todasCompeticoes = [];
     let todosAgenda = [];
 
-    function obterInforcentroParaFiltro(filtro) {
+    function obterInforcentroParaFiltro(filtro, compId) {
+        if (compId) {
+            const byId = (todasCompeticoes || []).find(c => String(c.id) === String(compId));
+            if (byId && byId.inforcentro_stage) {
+                return {
+                    stage: String(byId.inforcentro_stage).trim(),
+                    token: String(byId.inforcentro_token || 'ic_pub_222312279fd1584c95cf361a').trim(),
+                    team: String(byId.inforcentro_team || 'BC Valença').trim()
+                };
+            }
+        }
         if (!filtro || filtro === 'todos') return null;
         const f = filtro.toLowerCase().replace(/[^a-z0-9]/g, '');
         const comp = (todasCompeticoes || []).find(c => {
             if (!c.inforcentro_stage) return false;
-            const cEsc = `${c.escalao || ''} ${c.sexo || ''} ${c.sigla || ''} ${c.nome || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const cEsc = `${c.escalao || ''} ${c.sexo || ''} ${c.sigla || ''} ${c.equipa_label || ''} ${c.nome || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cEsc === f || (c.sigla && c.sigla.toLowerCase().replace(/[^a-z0-9]/g, '') === f)) return true;
             if ((f.includes('sen') || f.includes('cn2')) && (cEsc.includes('sen') || cEsc.includes('cn2') || cEsc.includes('2div'))) return true;
             if (f.includes('18') && cEsc.includes('18')) return true;
             if (f.includes('16') && cEsc.includes('16')) return true;
@@ -101,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (Array.isArray(parsed)) todasCompeticoes = parsed;
             }
         } catch (_) {}
-        const icCfgInicial = obterInforcentroParaFiltro(filtroEscalaoAtual);
+        const icCfgInicial = obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId);
         if (icCfgInicial) {
             listContainer.setAttribute('data-ic-stage', icCfgInicial.stage);
             listContainer.innerHTML = `<ic-matches token="${icCfgInicial.token}" stage="${icCfgInicial.stage}" mode="upcoming" team="${icCfgInicial.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
@@ -119,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             try { localStorage.setItem('bcv_competicoes_cache', JSON.stringify(todasCompeticoes)); } catch (_) {}
         }
 
-        const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual);
+        const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId);
         if (icCfg) {
             if (listContainer.getAttribute('data-ic-stage') !== icCfg.stage) {
                 listContainer.setAttribute('data-ic-stage', icCfg.stage);

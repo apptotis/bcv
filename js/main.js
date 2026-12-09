@@ -145,6 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadCompeticoesSection(supabase);
         loadNoticiasIndex(supabase);
         loadEquipasMenu(supabase);
+        loadCompeticoesMenus(supabase);
         loadGlobalClubConfig(supabase);
         loadPatrocinadoresPublic(supabase);
         carregarZonasPublicidade(supabase);
@@ -883,6 +884,91 @@ async function loadEquipasMenu(supabase) {
         }
     } catch (error) {
         console.error("Erro ao carregar menu de equipas:", error);
+    }
+}
+
+function renderCompeticoesMenusFromList(competicoes) {
+    if (!Array.isArray(competicoes) || competicoes.length === 0) return;
+    const ativas = competicoes
+        .filter(c => c && c.ativo !== false)
+        .slice()
+        .sort((a, b) => (Number(a.ordem) || 99) - (Number(b.ordem) || 99));
+
+    const configs = [
+        {
+            el: document.getElementById('dropdown-agenda-menu'),
+            page: 'agenda.html',
+            allLabel: '📅 Toda a Agenda',
+            flag: 'mostrar_agenda'
+        },
+        {
+            el: document.getElementById('dropdown-resultados-menu'),
+            page: 'resultados.html',
+            allLabel: '🏀 Todos os Resultados',
+            flag: 'mostrar_resultados'
+        },
+        {
+            el: document.getElementById('dropdown-classificacoes-menu'),
+            page: 'classificacoes.html',
+            allLabel: '🏆 Todas as Classificações',
+            flag: 'mostrar_classificacoes'
+        }
+    ];
+
+    const esc = (str) => String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    configs.forEach(({ el, page, allLabel, flag }) => {
+        if (!el) return;
+        const itens = ativas.filter(c => c[flag] !== false);
+        let html = `<li><a href="${page}" class="drawer-dropdown-link" style="font-weight: 700; color: #ffffff;">${allLabel}</a></li>`;
+        itens.forEach(c => {
+            const label = (c.sigla || c.equipa_label || `${c.escalao || ''} ${c.sexo && c.sexo !== 'Todos' && c.sexo !== 'Misto' ? c.sexo : ''}`.trim() || c.nome || 'Equipa').trim();
+            const q = `comp=${encodeURIComponent(c.id || label)}&escalao=${encodeURIComponent(label)}`;
+            html += `<li><a href="${page}?${q}" class="drawer-dropdown-link">${esc(label)}</a></li>`;
+        });
+        el.innerHTML = html;
+
+        const drawerMenu = document.getElementById('drawer-menu');
+        const hamburgerTrigger = document.getElementById('hamburger-trigger');
+        const drawerOverlay = document.getElementById('drawer-overlay');
+        el.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (drawerMenu && drawerMenu.classList.contains('is-open')) {
+                    drawerMenu.classList.remove('is-open');
+                    if (hamburgerTrigger) hamburgerTrigger.classList.remove('is-active');
+                    if (drawerOverlay) drawerOverlay.classList.remove('is-open');
+                    document.body.style.overflow = '';
+                }
+            });
+        });
+    });
+}
+
+async function loadCompeticoesMenus(supabase) {
+    try {
+        const cached = localStorage.getItem('bcv_competicoes_cache');
+        if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                renderCompeticoesMenusFromList(parsed);
+            }
+        }
+    } catch (_) {}
+
+    if (!supabase) return;
+    try {
+        const { data, error } = await supabase
+            .from('clube_config')
+            .select('dados')
+            .eq('chave', 'competicoes')
+            .maybeSingle();
+
+        if (!error && Array.isArray(data?.dados) && data.dados.length > 0) {
+            try { localStorage.setItem('bcv_competicoes_cache', JSON.stringify(data.dados)); } catch (_) {}
+            renderCompeticoesMenusFromList(data.dados);
+        }
+    } catch (error) {
+        console.error("Erro ao carregar menus dinâmicos de competições:", error);
     }
 }
 

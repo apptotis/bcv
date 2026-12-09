@@ -32,9 +32,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         return param;
     }
 
-    // Ler parâmetro da URL (ex: ?escalao=Seniores ou ?escalao=Sub+16+Fem)
+    // Ler parâmetro da URL (ex: ?comp=cn2&escalao=Seniores)
     const urlParams = new URLSearchParams(window.location.search);
-    const paramEscalao = urlParams.get('escalao') || urlParams.get('comp') || '';
+    const paramCompId = urlParams.get('comp') || '';
+    const paramEscalao = urlParams.get('escalao') || '';
     if (paramEscalao && paramEscalao !== 'todos') {
         filtroEscalaoAtual = paramEscalao;
         const titleEl = document.getElementById('classificacoes-page-title');
@@ -201,8 +202,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Filtrar competições ativas
         let comps = todasCompeticoes.filter(c => c.ativo !== false);
 
-        if (filtroEscalaoAtual && filtroEscalaoAtual !== 'todos') {
+        if (paramCompId) {
+            const byId = comps.filter(c => String(c.id) === String(paramCompId));
+            if (byId.length > 0) {
+                comps = byId;
+            } else if (filtroEscalaoAtual && filtroEscalaoAtual !== 'todos') {
+                comps = comps.filter(c => verificarMatchEscalaoComp(c, filtroEscalaoAtual));
+            }
+        } else if (filtroEscalaoAtual && filtroEscalaoAtual !== 'todos') {
             comps = comps.filter(c => verificarMatchEscalaoComp(c, filtroEscalaoAtual));
+        } else {
+            comps = comps.filter(c => c.mostrar_classificacoes !== false);
         }
 
         comps.sort((a, b) => (Number(a.ordem) || 99) - (Number(b.ordem) || 99));
