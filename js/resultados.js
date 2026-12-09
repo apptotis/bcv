@@ -226,23 +226,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const icResponses = await Promise.all(icJobs.map(async job => {
                     try {
                         const baseUrl = `https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(job.stage)}`;
-                        let matches = [];
-                        const r = await fetch(`${baseUrl}?limit=100&team=${encodeURIComponent(job.team)}`);
-                        if (r.ok) {
-                            const data = await r.json();
-                            matches = data.results || [];
-                        }
-                        if (matches.length === 0 && job.team) {
-                            const r2 = await fetch(`${baseUrl}?limit=100`);
-                            if (r2.ok) {
-                                const d2 = await r2.json();
-                                const tLow = job.team.toLowerCase();
-                                matches = (d2.results || []).filter(m =>
-                                    (m.home_team?.name || '').toLowerCase().includes(tLow) ||
-                                    (m.away_team?.name || '').toLowerCase().includes(tLow)
-                                );
-                            }
-                        }
+                        const r = await fetch(`${baseUrl}?limit=100`);
+                        if (!r.ok) return [];
+                        const d2 = await r.json();
+                        const tLow = (job.team || 'BC Valença').trim().toLowerCase();
+                        const matches = tLow
+                            ? (d2.results || []).filter(m =>
+                                (m.home_team?.name || '').toLowerCase().includes(tLow) ||
+                                (m.away_team?.name || '').toLowerCase().includes(tLow)
+                            )
+                            : (d2.results || []);
                         return matches.map(m => ({
                             id: 'ic_' + m.id,
                             equipa_casa: m.home_team?.name || '',
@@ -345,11 +338,46 @@ document.addEventListener('DOMContentLoaded', async () => {
         const icCfg = obterInforcentroParaFiltro(filtroEscalaoAtual, paramCompId);
         if (icCfg && !termoBuscaAtual) {
             if (kpisGrid) kpisGrid.style.display = 'none';
-            if (listContainer.getAttribute('data-ic-stage') === icCfg.stage) {
-                return;
+            if (listContainer.getAttribute('data-ic-stage') !== icCfg.stage) {
+                listContainer.setAttribute('data-ic-stage', icCfg.stage);
+                listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
+                // Verificar se &team= devolve 0 ou omite equipas BCV (ex: Mini 12M ou Mini 10 A/B/(F))
+                const teamStr = (icCfg.team || 'BC Valença').trim();
+                if (teamStr) {
+                    const baseUrl = `https://inforcentro.digitalizar-desporto.workers.dev/api/public/stages/${encodeURIComponent(icCfg.stage)}`;
+                    Promise.all([
+                        fetch(`${baseUrl}?limit=100&team=${encodeURIComponent(teamStr)}`).then(r => r.ok ? r.json() : null).catch(() => null),
+                        fetch(`${baseUrl}?limit=100`).then(r => r.ok ? r.json() : null).catch(() => null)
+                    ]).then(([d1, d2]) => {
+                        if (!d2 || listContainer.getAttribute('data-ic-stage') !== icCfg.stage) return;
+                        const list1 = d1?.results || [];
+                        const tLow = teamStr.toLowerCase();
+                        const filtered = (d2.results || []).filter(m =>
+                            (m.home_team?.name || '').toLowerCase().includes(tLow) ||
+                            (m.away_team?.name || '').toLowerCase().includes(tLow)
+                        );
+                        if (filtered.length > 0 && (list1.length === 0 || filtered.length > list1.length)) {
+                            const mapped = filtered.map(m => ({
+                                id: 'ic_' + m.id,
+                                equipa_casa: m.home_team?.name || '',
+                                equipa_fora: m.away_team?.name || '',
+                                logo_casa: m.home_team?.logo_url || '',
+                                logo_fora: m.away_team?.logo_url || '',
+                                pontos_casa: Number(m.home_score),
+                                pontos_fora: Number(m.away_score),
+                                data_jogo: (m.scheduled_at || '').slice(0, 10),
+                                hora_jogo: m.match_time_label || '',
+                                local: m.venue || '',
+                                escalao: icCfg.nome || filtroEscalaoAtual || 'BCV',
+                                competicao: icCfg.nome || 'Oficial FPB',
+                                publicado: true
+                            })).sort((a, b) => (b.data_jogo || '').localeCompare(a.data_jogo || ''));
+                            listContainer.removeAttribute('data-ic-stage');
+                            renderLista(mapped);
+                        }
+                    });
+                }
             }
-            listContainer.setAttribute('data-ic-stage', icCfg.stage);
-            listContainer.innerHTML = `<ic-matches token="${icCfg.token}" stage="${icCfg.stage}" mode="results" team="${icCfg.team}" theme="light" accent="#bf21d4" style="display: block; width: 100%;"></ic-matches>`;
             return;
         }
         listContainer.removeAttribute('data-ic-stage');

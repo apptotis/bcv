@@ -26,25 +26,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         const teamStr = (team || 'BC Valença').trim();
         const teamLower = teamStr.toLowerCase();
         try {
-            const r1 = await fetch(`${baseUrl}?limit=100${teamStr ? '&team=' + encodeURIComponent(teamStr) : ''}`);
-            if (r1.ok) {
-                const d1 = await r1.json();
-                const list1 = d1[modeKey] || [];
-                if (list1.length > 0 || !teamStr) {
-                    return { list: list1, usedFallback: false, stageInfo: d1.stage || null };
-                }
-            }
-            // Fallback: Inforcentro pode ter múltiplos UUIDs com o mesmo nome (ex: Mini 12M vs CN2)
-            const r2 = await fetch(`${baseUrl}?limit=100`);
-            if (r2.ok) {
+            const [r1, r2] = await Promise.all([
+                teamStr ? fetch(`${baseUrl}?limit=100&team=${encodeURIComponent(teamStr)}`) : Promise.resolve(null),
+                fetch(`${baseUrl}?limit=100`)
+            ]);
+            const list1 = (r1 && r1.ok) ? ((await r1.json())[modeKey] || []) : [];
+            if (r2 && r2.ok) {
                 const d2 = await r2.json();
-                const filtered = (d2[modeKey] || []).filter(m => {
-                    const h = (m.home_team?.name || '').toLowerCase();
-                    const a = (m.away_team?.name || '').toLowerCase();
-                    return h.includes(teamLower) || a.includes(teamLower);
-                });
-                return { list: filtered, usedFallback: true, stageInfo: d2.stage || null };
+                const allList = d2[modeKey] || [];
+                const filtered = teamStr
+                    ? allList.filter(m => {
+                        const h = (m.home_team?.name || '').toLowerCase();
+                        const a = (m.away_team?.name || '').toLowerCase();
+                        return h.includes(teamLower) || a.includes(teamLower);
+                    })
+                    : allList;
+                // Usar fallback se &team= falhou (0 jogos) ou omitiu equipas (ex: Mini 10 A/B/(F))
+                const needsFallback = Boolean(teamStr) && (list1.length === 0 || filtered.length > list1.length);
+                return { list: needsFallback ? filtered : list1, usedFallback: needsFallback, stageInfo: d2.stage || null };
             }
+            return { list: list1, usedFallback: false, stageInfo: null };
         } catch (_) {}
         return { list: [], usedFallback: false, stageInfo: null };
     }
