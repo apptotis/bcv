@@ -922,7 +922,8 @@ function renderCompeticoesMenusFromList(competicoes) {
         const itens = ativas.filter(c => c[flag] !== false);
         let html = `<li><a href="${page}" class="drawer-dropdown-link" style="font-weight: 700; color: #ffffff;">${allLabel}</a></li>`;
         itens.forEach(c => {
-            const label = (c.sigla || c.equipa_label || `${c.escalao || ''} ${c.sexo && c.sexo !== 'Todos' && c.sexo !== 'Misto' ? c.sexo : ''}`.trim() || c.nome || 'Equipa').trim();
+            let label = (c.sigla || c.equipa_label || `${c.escalao || ''} ${c.sexo && c.sexo !== 'Todos' && c.sexo !== 'Misto' ? c.sexo : ''}`.trim() || c.nome || 'Equipa').trim();
+            if (c.id === 'cn2' || label.toUpperCase() === 'CN2') label = 'Seniores';
             const q = `comp=${encodeURIComponent(c.id || label)}&escalao=${encodeURIComponent(label)}`;
             html += `<li><a href="${page}?${q}" class="drawer-dropdown-link">${esc(label)}</a></li>`;
         });
